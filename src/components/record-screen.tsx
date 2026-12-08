@@ -1,7 +1,7 @@
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, AudioLines, CalendarDays, Check,
   ChevronRight, ClipboardList, Clock3, FileText, ImagePlus, Info, Keyboard,
-  LoaderCircle, MessagesSquare, Mic, ShieldCheck,
+  LoaderCircle, MessageSquare, MessageSquareMore, Mic, ShieldCheck,
   Sparkles, Square, X,
 } from "lucide-react";
 import Link from "next/link";
@@ -397,8 +397,8 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
     <section className="record-home" aria-labelledby="record-title">
       <div className="record-home-hero">
         <header className="record-home-heading">
-          <h1 id="record-title" tabIndex={-1} ref={landingTitle}>慢慢记下这次经历</h1>
-          <p>发作或身体不适，都可以说一说、写下来。记得多少，就记多少。</p>
+          <h1 id="record-title" tabIndex={-1} ref={landingTitle}>记录您的癫痫发作信息</h1>
+          <p>您可以通过语音或文字输入，快速记录当前情况</p>
         </header>
         <div className="record-home-actions">
           <button className="record-home-mic" type="button" onClick={() => openEditor("audio")} aria-describedby="home-audio-privacy">
@@ -419,15 +419,18 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
           <span className="record-home-card-icon"><FileText aria-hidden strokeWidth={1.75} /></span>
           <span className="record-home-card-copy">
             <strong>查看历史记录</strong>
-            <span>回看记下的发作和身体不适</span>
+            <span>回顾过往的发作记录</span>
           </span>
           <ChevronRight aria-hidden className="record-home-arrow" size={18} strokeWidth={1.7} />
         </Link>
         <Link href="/chat" className="record-home-card record-home-chat">
-          <span className="record-home-card-icon"><MessagesSquare aria-hidden strokeWidth={1.75} /></span>
+          <span className="record-home-card-icon" aria-hidden="true">
+            <MessageSquare className="record-home-chat-back" strokeWidth={1.6} />
+            <MessageSquareMore className="record-home-chat-front" strokeWidth={1.6} />
+          </span>
           <span className="record-home-card-copy">
             <strong>与 AI 对话</strong>
-            <span>回顾记录、比较发作频率、整理复诊要点</span>
+            <span>获取更多信息与建议</span>
           </span>
           <ChevronRight aria-hidden className="record-home-arrow" size={18} strokeWidth={1.7} />
         </Link>
