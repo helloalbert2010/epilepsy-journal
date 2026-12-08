@@ -20,13 +20,14 @@
 
 ## Vercel
 
-使用 Next.js 框架预设，Root Directory 为仓库根目录。在 Vercel 项目的 Environment Variables 中添加 `GLM_API_KEY` 和 `DEEPSEEK_API_KEY`，有需要时可覆写 `.env.example` 里的模型名。正式站使用 Vercel 的 HTTPS 地址。
+Vercel 项目 `epilepsy-journal` 从仓库根目录构建，`vercel.json` 指定 Next.js 框架。GitHub 仓库连接到该项目，生产分支为 `main`。在 Vercel 的 Environment Variables 中配置 `GLM_API_KEY` 和 `DEEPSEEK_API_KEY`，有需要时可覆写 `.env.example` 里的模型名。 [正式站](https://epilepsy-journal.vercel.app)
 
-## 协作开发
+## 协作开发与发布
 
 1. 克隆本仓库，从最新的 `main` 创建自己的开发分支。Codex 使用 `codex/` 作为分支前缀。
-2. 在分支上提交更改。提交前运行 `npm run build`，并在浏览器检查涉及的页面或操作。
-3. 把分支推到 GitHub，开 Pull Request 供其他开发者审阅。正式部署以合并后的 `main` 为准。
+2. 提交前运行 `npm run build`，并在浏览器检查涉及的页面或操作。提交更改、推送分支，在 GitHub 开 Pull Request。
+3. 审阅完成后合并到 `main`。Vercel 自动创建 Production 部署。
+4. 等待这次合并对应的 Production 部署显示 `Ready`，确认正式域名指向该次部署，并打开受影响的页面验证。遇到部署失败或域名仍指向旧版时，检查 Vercel 构建日志和发布状态，修复后再次验证。交付时附上 GitHub PR 或提交、正式站链接和验证结果。
 
 API 密钥存放于本地 `.env.local` 或 Vercel 的环境变量。协作开发和演示使用项目中的虚构数据。
 

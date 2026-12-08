@@ -18,4 +18,6 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Repository workflow
 
-Use the GitHub repository for development. Start changes on a branch from the latest `main`, then commit and open a Pull Request for review. See the [collaboration notes](README.md#协作开发) for verification and local setup.
+Start changes on a branch from the latest `main`. Run the checks in [协作开发与发布](README.md#协作开发与发布), commit, push to GitHub, and open a Pull Request.
+
+Carry each release through GitHub and Vercel. Merge the reviewed PR into `main`, then wait for the linked Vercel Production deployment for that Git commit to reach Ready. Confirm the production domain serves the release and check the affected paths. If Vercel fails or still serves an older version, diagnose the deployment and retry when possible. Report the GitHub PR or commit and production URL with the release status.
