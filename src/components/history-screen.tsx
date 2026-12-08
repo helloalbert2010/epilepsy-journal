@@ -1,10 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Activity, ArrowUpRight, CalendarDays, ChevronDown, CircleHelp, Clock3,
-  FileText, HeartPulse, MessageCircle, Plus, ScanHeart, Search,
-} from "lucide-react";
+import { ArrowUpRight, CalendarDays, ChevronDown, Clock3, FileText, MessageCircle, Plus, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EVENT_KIND_LABELS, eventKindSchema, type EventRecord } from "@/lib/events";
 import { eventStore } from "@/lib/event-store";
@@ -15,12 +12,6 @@ export function displayDate(date: string | null) {
 }
 
 const FILTERS = ["all", ...eventKindSchema.options] as const;
-const KIND_ICONS = {
-  seizure: Activity,
-  suspected_seizure: ScanHeart,
-  discomfort: HeartPulse,
-  unknown: CircleHelp,
-};
 
 export function HistoryScreen({ events, ready }: { events: EventRecord[]; ready: boolean }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
@@ -56,10 +47,10 @@ export function HistoryScreen({ events, ready }: { events: EventRecord[]; ready:
 
   return (
     <section className="history-screen" aria-labelledby="history-heading">
-      <header className="page-heading history-heading">
+      <header className="history-heading">
         <div>
           <h1 id="history-heading">我的记录</h1>
-          <p>回顾发作与身体不适，方便复诊时查阅。</p>
+          <p>回看记下的发作和身体不适，复诊时也方便翻看。</p>
         </div>
         <div className="history-actions">
           <Link className="secondary-action" href="/chat"><MessageCircle size={15} aria-hidden />与 AI 对话</Link>
@@ -67,40 +58,31 @@ export function HistoryScreen({ events, ready }: { events: EventRecord[]; ready:
         </div>
       </header>
 
-      <div className={ready ? "history-layout" : "history-layout history-loading"}>
-        {ready && <EventOverview events={events} />}
-        <section className="history-results" aria-labelledby="history-results-heading">
-          <div className="history-toolbar">
-            <h2 id="history-results-heading">事件记录 {ready && <span>{visible.length} 条</span>}</h2>
-            <label className="history-search">
-              <Search size={18} aria-hidden />
-              <input type="search" placeholder="搜索记录" aria-label="搜索事件记录" value={search} onChange={(event) => setSearch(event.target.value)} />
-            </label>
-          </div>
-          <div className="history-filters" role="group" aria-label="按事件类型筛选">
-            {FILTERS.map((kind) => (
-              <button key={kind} type="button" aria-pressed={filter === kind} onClick={() => setFilter(kind)}>
-                {kind === "all" ? "全部" : EVENT_KIND_LABELS[kind]}
-              </button>
-            ))}
-          </div>
+      {ready && <EventOverview events={events} />}
 
-          {!ready ? <p className="loading-state" role="status">正在读取记录…</p> : visible.length ? (
-            <ul className="event-list" role="list">
-              {visible.map((event) => (
-                <li key={event.id}><EventCard event={event} highlighted={event.id === highlight} /></li>
-              ))}
-            </ul>
-          ) : (
-            <div className="empty-panel">
-              <span className="empty-icon"><FileText size={25} aria-hidden /></span>
-              <h3>{events.length ? "没有找到符合条件的记录" : "这里还没有记录"}</h3>
-              <p>{events.length ? "可以换个关键词，或选择其他事件类型。" : "准备好时，可以记下那次发作或身体不适。保存后就会出现在这里。"}</p>
-              {!events.length && <Link className="secondary-action" href="/">开始记录 <ArrowUpRight size={15} aria-hidden /></Link>}
-            </div>
-          )}
-        </section>
+      <div className="history-toolbar">
+        <div className="filter-row" role="group" aria-label="按事件类型筛选">
+          {FILTERS.map((kind) => (
+            <button key={kind} type="button" aria-pressed={filter === kind} onClick={() => setFilter(kind)}>
+              {kind === "all" ? "全部" : EVENT_KIND_LABELS[kind]}
+            </button>
+          ))}
+        </div>
+        <label className="history-search"><Search size={17} aria-hidden /><input type="search" placeholder="搜索记录" aria-label="搜索事件记录" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
       </div>
+
+      {!ready ? <p className="loading-state" role="status">正在读取记录…</p> : visible.length ? (
+        <div className="event-grid">
+          {visible.map((event) => <EventCard key={event.id} event={event} highlighted={event.id === highlight} />)}
+        </div>
+      ) : (
+        <div className="empty-panel">
+          <span className="empty-icon"><FileText size={25} aria-hidden /></span>
+          <h2>{events.length ? "没有找到符合条件的记录" : "这里还没有记录"}</h2>
+          <p>{events.length ? "可以换个关键词，或选择其他事件类型。" : "准备好时，可以记下那次发作或身体不适。保存后就会出现在这里。"}</p>
+          {!events.length && <Link className="secondary-action" href="/">开始记录 <ArrowUpRight size={15} aria-hidden /></Link>}
+        </div>
+      )}
     </section>
   );
 }
@@ -126,37 +108,24 @@ function EventOverview({ events }: { events: EventRecord[] }) {
 
   return (
     <section className="history-overview" aria-labelledby="history-overview-heading">
-      <div className="history-overview-heading">
-        <span className="history-overview-icon"><CalendarDays size={22} strokeWidth={1.8} aria-hidden /></span>
-        <div>
-          <h2 id="history-overview-heading">记录概览</h2>
-          {sampleCount > 0 && <p>其中 {sampleCount} 条为预置示例记录</p>}
-        </div>
-      </div>
       <div className="history-overview-context">
-        <p className="history-total"><strong>{events.length}</strong><span>条记录</span></p>
+        <h2 id="history-overview-heading">记录概览 <span>共 {events.length} 条</span></h2>
         {first ? (
           <p className="history-period"><CalendarDays size={14} aria-hidden />
-            <span className="history-period-dates">
-              <span>{displayDate(first)}</span>
-              {first !== last && <span>至 {displayDate(last)}</span>}
+            <span>
+              {first === last ? displayDate(first) : `${displayDate(first)} 至 ${displayDate(last)}`}
+              {undatedCount > 0 && ` · ${undatedCount} 条未填写发生日期`}
             </span>
           </p>
         ) : (
           <p className="history-period"><CalendarDays size={14} aria-hidden />还没有记录发生日期</p>
         )}
-        {first && undatedCount > 0 && <p className="history-note">{undatedCount} 条未填写发生日期</p>}
+        {sampleCount > 0 && <p className="history-sample-note">其中 {sampleCount} 条为预置示例记录</p>}
       </div>
       <dl className="history-totals">
-        {eventKindSchema.options.map((kind) => {
-          const Icon = KIND_ICONS[kind];
-          return (
-            <div key={kind} className={`kind-${kind}`}>
-              <dt><span className="history-total-icon"><Icon size={17} strokeWidth={1.8} aria-hidden /></span>{EVENT_KIND_LABELS[kind]}</dt>
-              <dd>{totals[kind]}</dd>
-            </div>
-          );
-        })}
+        {eventKindSchema.options.map((kind) => (
+          <div key={kind}><dt>{EVENT_KIND_LABELS[kind]}</dt><dd>{totals[kind]}</dd></div>
+        ))}
       </dl>
     </section>
   );
@@ -166,7 +135,6 @@ function EventCard({ event, highlighted }: { event: EventRecord; highlighted: bo
   const [expanded, setExpanded] = useState(highlighted);
   const [photos, setPhotos] = useState<{ url: string; name: string }[]>([]);
   const [photoError, setPhotoError] = useState(false);
-  const Icon = KIND_ICONS[event.kind];
   const details = [
     ["发作前", event.before], ["发作中", event.during], ["发作后", event.after],
     ["恢复情况", event.recovery], ["用药情况", event.medication], ["受伤情况", event.injury],
@@ -195,43 +163,37 @@ function EventCard({ event, highlighted }: { event: EventRecord; highlighted: bo
   }, [expanded, event.id]);
 
   return (
-    <article className={`event-card kind-${event.kind}${highlighted ? " event-highlight" : ""}`} id={`event-${event.id}`}>
-      <div className="event-card-main">
-        <span className="event-kind-icon"><Icon size={22} strokeWidth={1.8} aria-hidden /></span>
-        <div className="event-content">
-          <div className="event-badges">
-            <span className="kind-badge">{EVENT_KIND_LABELS[event.kind]}</span>
-            {event.isSample && <span className="event-sample">预置示例</span>}
-          </div>
-          <h3>{event.title}</h3>
-          <p className="event-summary">{event.summary}</p>
-          <div className="event-metadata">
-            <span className="event-date"><CalendarDays size={15} aria-hidden />{displayDate(event.occurredAt)}</span>
-            {(event.durationText || event.durationSeconds !== null) && (
-              <span className="event-duration"><Clock3 size={15} aria-hidden />持续 {event.durationText || `${event.durationSeconds} 秒`}</span>
-            )}
-          </div>
+    <article className={`event-card ${highlighted ? "event-highlight" : ""}`} id={`event-${event.id}`}>
+      <div className="event-card-top">
+        <div className="event-badges">
+          <span className={`kind-badge kind-${event.kind}`}>{EVENT_KIND_LABELS[event.kind]}</span>
+          {event.isSample && <span className="event-sample">预置示例</span>}
         </div>
-        <button className="event-expand" type="button" aria-expanded={expanded}
-          aria-controls={expanded ? `event-details-${event.id}` : undefined} onClick={() => setExpanded(!expanded)}>
-          {expanded ? "收起详情" : "查看详情"} <ChevronDown size={16} aria-hidden />
-        </button>
+        <span className="event-date"><CalendarDays size={14} aria-hidden /> {displayDate(event.occurredAt)}</span>
       </div>
+      <h2>{event.title}</h2>
+      <p className="event-summary">{event.summary}</p>
+      {(event.durationText || event.durationSeconds !== null) && (
+        <p className="event-duration"><Clock3 size={15} aria-hidden /> 持续 {event.durationText || `${event.durationSeconds} 秒`}</p>
+      )}
+      <button className="event-expand" type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {expanded ? "收起详情" : "查看详情"} <ChevronDown size={16} aria-hidden />
+      </button>
       {expanded && (
-        <div className="event-detail" id={`event-details-${event.id}`}>
+        <div className="event-detail">
           {details.length > 0 && <dl>{details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
-          {event.uncertainty.length > 0 && <section><h4>待确认信息</h4><ul>{event.uncertainty.map((item, index) => <li key={index}>{item}</li>)}</ul></section>}
+          {event.uncertainty.length > 0 && <section><h3>待确认信息</h3><ul>{event.uncertainty.map((item, index) => <li key={index}>{item}</li>)}</ul></section>}
           {photoError && <p role="status">无法读取本机附件。</p>}
-          {!!photos.length && <section><h4>图片附件</h4><div className="event-photos">{photos.map(({ name, url }) => (
+          {!!photos.length && <section><h3>图片附件</h3><div className="event-photos">{photos.map(({ name, url }) => (
             <a key={url} href={url} target="_blank" rel="noreferrer" aria-label={`打开附件 ${name}`}>
               {/* Browser-local object URLs cannot be served through Next's image optimizer. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={url} alt={name} loading="lazy" />
             </a>
           ))}</div></section>}
-          {!!event.images?.length && <section><h4>图片描述</h4><ul>{event.images.map((image, index) => <li key={index}>{image}</li>)}</ul></section>}
-          {!!event.answers?.length && <section><h4>补充问答</h4><dl>{event.answers.map(({ question, answer }, index) => <div key={index}><dt>{question}</dt><dd>{answer}</dd></div>)}</dl></section>}
-          {event.rawText && <section><h4>原始记录</h4><p>{event.rawText}</p></section>}
+          {!!event.images?.length && <section><h3>图片描述</h3><ul>{event.images.map((image, index) => <li key={index}>{image}</li>)}</ul></section>}
+          {!!event.answers?.length && <section><h3>补充问答</h3><dl>{event.answers.map(({ question, answer }, index) => <div key={index}><dt>{question}</dt><dd>{answer}</dd></div>)}</dl></section>}
+          {event.rawText && <section><h3>原始记录</h3><p>{event.rawText}</p></section>}
         </div>
       )}
     </article>
