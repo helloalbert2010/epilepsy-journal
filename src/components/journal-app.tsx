@@ -102,6 +102,12 @@ export function JournalApp({ screen }: { screen: Screen }) {
         <div className="app-header-inner">
           <Link href="/" className="wordmark" aria-label="EpilepsyCare 发作日记首页">
             <Activity className="brand-icon" aria-hidden strokeWidth={1.9} />
+            {screen === "record" && (
+              <svg className="home-brand-wave" viewBox="0 0 78 46" aria-hidden="true" focusable="false">
+                <path d="M3 29h7q2 0 3-2l5-8q1-2 2 0l8 20q1 3 2-1L40 5q1-4 2 0l9 36q1 3 2 0l7-17q1-3 3 0l3 4q1 1 4 1h5"
+                  fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            )}
             <span>EpilepsyCare</span>
           </Link>
           {screen !== "record" && <nav className="app-nav" aria-label="主导航">{navigation()}</nav>}
