@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Activity, BookOpen, ChevronDown, CirclePlus, HardDrive, MessageCircle, ShieldCheck, UserRound } from "lucide-react";
+import { Activity, BookOpen, ChevronDown, CirclePlus, HardDrive, MessageCircle, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { EventDraft, EventRecord } from "@/lib/events";
 import { eventStore } from "@/lib/event-store";
@@ -90,7 +90,7 @@ export function JournalApp({ screen }: { screen: Screen }) {
         aria-current={screen === key ? "page" : undefined}
         onClick={isMenu ? () => menu.current?.removeAttribute("open") : undefined}
       >
-        <Icon aria-hidden size={16} strokeWidth={1.8} />
+        <Icon aria-hidden size={19} strokeWidth={1.85} />
         <span>{label}</span>
       </Link>
     ));
@@ -101,19 +101,20 @@ export function JournalApp({ screen }: { screen: Screen }) {
       <header className="app-header">
         <div className="app-header-inner">
           <Link href="/" className="wordmark" aria-label="EpilepsyCare 发作日记首页">
-            <Activity className="brand-icon" aria-hidden strokeWidth={1.9} />
+            <span className="brand-mark"><Activity aria-hidden size={21} strokeWidth={2} /></span>
             <span>EpilepsyCare</span>
           </Link>
-          {screen !== "record" && <nav className="app-nav" aria-label="主导航">{navigation()}</nav>}
+          <nav className="app-nav" aria-label="主导航">{navigation()}</nav>
           <details className="app-menu" ref={menu} onKeyDown={(event) => {
             if (event.key === "Escape" && menu.current?.open) {
               menu.current.open = false;
               menuTrigger.current?.focus();
             }
           }}>
-            <summary aria-label="打开导航菜单" ref={menuTrigger}>
-              <span className="menu-avatar"><UserRound aria-hidden strokeWidth={1.7} /></span>
-              <ChevronDown aria-hidden className="menu-chevron" size={16} />
+            <summary aria-label="本机存储和快捷导航" ref={menuTrigger}>
+              <HardDrive aria-hidden size={17} strokeWidth={1.8} />
+              <span className="menu-label">本机存储</span>
+              <ChevronDown aria-hidden className="menu-chevron" size={13} />
             </summary>
             <div className="app-menu-panel">
               <nav aria-label="快捷导航">{navigation(true)}</nav>
@@ -131,7 +132,8 @@ export function JournalApp({ screen }: { screen: Screen }) {
         {screen === "chat" && <ChatScreen events={events} ready={ready} />}
       </main>
       <footer className="app-footer">
-        <ShieldCheck aria-hidden size={15} /> AI 整理可供复诊参考。诊断和治疗请与医生讨论。
+        <ShieldCheck aria-hidden size={15} />
+        <span>AI 整理可供复诊参考。诊断和治疗请与医生讨论。</span>
       </footer>
     </div>
   );
