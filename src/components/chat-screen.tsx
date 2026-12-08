@@ -11,6 +11,7 @@ import {
   MessageSquareMore,
   PanelLeft,
   Plus,
+  ShieldCheck,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -26,9 +27,9 @@ const ACTIVE_CHAT_KEY = "epilepsy-journal.active-chat";
 const EMPTY_MESSAGES: Message[] = [];
 
 const EXAMPLES = [
-  { icon: CalendarDays, text: "过去一周的发作比过去一个月更频繁吗？" },
-  { icon: Activity, text: "帮我整理最近三次记录的发作表现和恢复情况。" },
-  { icon: ClipboardList, text: "结合我的记录，帮我整理一下下次复诊可以聊的重点。" },
+  { icon: CalendarDays, title: "发作频率", text: "过去一周的发作比过去一个月更频繁吗？" },
+  { icon: Activity, title: "表现与恢复", text: "帮我整理最近三次记录的发作表现和恢复情况。" },
+  { icon: ClipboardList, title: "复诊准备", text: "结合我的记录，帮我整理一下下次复诊可以聊的重点。" },
 ];
 
 function readConversation(value: string | null): Conversation | null {
@@ -203,6 +204,19 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
     <section className="chat-page" aria-labelledby="chat-heading" onKeyDown={(event) => {
       if (historyOpen && event.key === "Escape") closeHistory();
     }}>
+      <header className="chat-toolbar page-heading">
+        <h1 id="chat-heading">与 AI 对话</h1>
+        <div className="chat-toolbar-actions">
+          <button ref={historyToggle} className="chat-history-toggle" type="button" aria-expanded={historyOpen} aria-controls="chat-history"
+            aria-label="打开对话历史" onClick={() => setHistoryOpen(!historyOpen)}>
+            <PanelLeft size={19} aria-hidden />
+          </button>
+          <Link className="chat-records-link secondary-action" href="/history">
+            <BookOpen size={17} aria-hidden /> {ready ? events.length + " 条事件记录" : "查看事件记录"}
+          </Link>
+        </div>
+      </header>
+
       {historyOpen && <button className="chat-history-backdrop" type="button" aria-label="收起对话历史" onClick={closeHistory} />}
       <aside id="chat-history" className={historyOpen ? "chat-sidebar chat-history-open" : "chat-sidebar"} aria-labelledby="chat-history-title">
         <div className="chat-sidebar-heading">
@@ -229,18 +243,7 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
       </aside>
 
       <div className="chat-workspace">
-        <header className="chat-toolbar">
-          <button ref={historyToggle} className="chat-history-toggle" type="button" aria-expanded={historyOpen} aria-controls="chat-history"
-            aria-label="打开对话历史" onClick={() => setHistoryOpen(!historyOpen)}>
-            <PanelLeft size={18} aria-hidden />
-          </button>
-          <h1 id="chat-heading">与 AI 对话</h1>
-          <Link className="chat-records-link" href="/history">
-            <BookOpen size={15} aria-hidden /> {ready ? events.length + " 条事件记录" : "查看事件记录"}
-          </Link>
-        </header>
-
-        <div ref={thread} className="chat-scroll" role="log" aria-label="对话消息" aria-relevant="additions text">
+        <div ref={thread} className="chat-scroll" role="log" aria-label="对话消息" aria-relevant="additions text" tabIndex={visibleMessages.length ? 0 : undefined}>
           {visibleMessages.length ? (
             <div className="chat-flow">
               {visibleMessages.map((message, index) => (
@@ -255,7 +258,7 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
                           const event = events.find((item) => item.id === id);
                           return event && (
                             <Link key={id} href={"/history?event=" + encodeURIComponent(id)}>
-                              <BookOpen size={13} aria-hidden />{event.title}<ArrowUpRight size={12} aria-hidden />
+                              <BookOpen size={16} aria-hidden /><span>{event.title}</span><ArrowUpRight size={14} aria-hidden />
                             </Link>
                           );
                         })}
@@ -268,16 +271,17 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
             </div>
           ) : (
             <div className="chat-start">
+              <span className="chat-start-icon" aria-hidden><MessageSquareMore size={28} strokeWidth={1.65} /></span>
               <h2>今天想回顾哪些记录？</h2>
               <p>可以比较发作频率、回看身体感受，或整理复诊想聊的事。</p>
               <div className="chat-prompts">
-                {EXAMPLES.map(({ icon: Icon, text }) => (
+                {EXAMPLES.map(({ icon: Icon, title, text }) => (
                   <button type="button" key={text} disabled={!ready || !!pending} onClick={() => {
                     updateDraft(activeId, text);
                     composer.current?.focus();
                   }}>
-                    <Icon size={16} strokeWidth={1.75} aria-hidden />
-                    <span>{text}</span>
+                    <span className="chat-prompt-icon"><Icon size={19} strokeWidth={1.8} aria-hidden /></span>
+                    <span className="chat-prompt-copy"><strong>{title}</strong><span>{text}</span></span>
                   </button>
                 ))}
               </div>
@@ -301,7 +305,8 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
             </button>
           </div>
           <p className="chat-privacy">
-            对话保存在此浏览器。需要 AI 分析时，DeepSeek 会处理问题和相关记录。诊断和治疗请与医生讨论。
+            <ShieldCheck size={16} aria-hidden />
+            <span>对话保存在此浏览器。需要 AI 分析时，DeepSeek 会处理问题和相关记录。诊断和治疗请与医生讨论。</span>
           </p>
         </form>
       </div>

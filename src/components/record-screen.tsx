@@ -396,23 +396,31 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
   if (!editing) return (
     <section className="record-home" aria-labelledby="record-title">
       <div className="record-home-hero">
-        <header className="record-home-heading">
-          <h1 id="record-title" tabIndex={-1} ref={landingTitle}>慢慢记下这次经历</h1>
-          <p>发作或身体不适，都可以说一说、写下来。记得多少，就记多少。</p>
-        </header>
-        <div className="record-home-actions">
-          <button className="record-home-mic" type="button" onClick={() => openEditor("audio")} aria-describedby="home-audio-privacy">
-            <span><Mic aria-hidden strokeWidth={1.9} /></span>
-            {recording ? "继续记录" : "开始录音"}
-          </button>
-          <div className="record-home-alternative">
-            <Keyboard aria-hidden size={19} strokeWidth={1.7} />
-            <span>或</span>
-            <button type="button" onClick={() => openEditor("text")}>输入文字</button>
+        <div className="record-home-content">
+          <header className="record-home-heading">
+            <h1 id="record-title" tabIndex={-1} ref={landingTitle}>慢慢记下这次经历</h1>
+            <p>发作或身体不适，都可以说一说、写下来。记得多少，就记多少。</p>
+          </header>
+          <div className="record-home-actions">
+            <button className="record-button record-primary record-home-mic" type="button" onClick={() => openEditor("audio")} aria-describedby="home-audio-privacy">
+              <Mic aria-hidden size={21} strokeWidth={1.9} />
+              {recording ? "继续记录" : "开始录音"}
+            </button>
+            <button className="record-button record-home-text" type="button" onClick={() => openEditor("text")}>
+              <Keyboard aria-hidden size={21} strokeWidth={1.8} />
+              输入文字
+            </button>
           </div>
-          <p className="record-privacy record-audio-privacy" id="home-audio-privacy">{audioPrivacy}</p>
+          <p className="record-privacy record-home-privacy" id="home-audio-privacy"><ShieldCheck aria-hidden size={16} />{audioPrivacy}</p>
+          {status && <p role="status" className="record-feedback record-feedback-status record-home-feedback"><Check aria-hidden size={16} />{status}</p>}
         </div>
-        {status && <p role="status" className="record-feedback record-feedback-status record-home-feedback"><Check size={16} />{status}</p>}
+        <div className="record-home-illustration" aria-hidden="true">
+          <div className="record-home-waveform">
+            {[12, 20, 30, 21, 43, 61, 88, 54, 74, 98, 66, 45, 61, 32, 21, 13].map((height, index) => (
+              <span key={index} style={{ height: `${height}%` }} />
+            ))}
+          </div>
+        </div>
       </div>
       <nav className="record-home-links" aria-label="回顾记录与 AI 对话">
         <Link href="/history" className="record-home-card record-home-history">
