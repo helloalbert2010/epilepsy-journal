@@ -44,11 +44,9 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   align-items: center;
   gap: 24px;
-  margin-bottom: 24px;
-  padding: 20px 24px;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--surface);
+  margin-bottom: 30px;
+  padding: 4px 0 24px;
+  border-bottom: 1px solid var(--line);
 }
 
 .history-overview-context {
@@ -90,7 +88,7 @@
 .history-sample-note {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: .8125rem;
 }
 
 .history-totals {
@@ -172,7 +170,7 @@
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--muted);
-  font-size: 13px;
+  font-size: .875rem;
 }
 
 .history-search svg {
@@ -211,16 +209,11 @@
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
 }
 
 .event-card {
-  padding: 20px clamp(16px, 2.6vw, 26px);
+  padding: 22px 0;
   border: 0;
-  border-radius: 0;
   background: transparent;
   box-shadow: none;
   overflow-wrap: anywhere;
@@ -230,8 +223,9 @@
 
 .event-card.event-highlight {
   border-color: transparent;
-  box-shadow: inset 3px 0 0 var(--focus);
+  box-shadow: inset 3px 0 0 var(--accent);
   background: var(--accent-soft);
+  padding-inline: 16px;
 }
 
 .event-card-top,
@@ -254,13 +248,13 @@
 
 .event-sample {
   color: var(--muted);
-  font-size: 12px;
+  font-size: .8125rem;
 }
 
 .event-date,
 .event-duration {
   color: var(--muted);
-  font-size: 13px;
+  font-size: .875rem;
 }
 
 .event-date svg,
@@ -278,22 +272,22 @@
   background: var(--surface-subtle);
   color: var(--muted);
   font-weight: 650;
-  font-size: 12px;
+  font-size: .8125rem;
 }
 
 .kind-seizure {
-  background: #eef0ff;
-  color: #4d5b9b;
+  background: var(--kind-seizure-bg);
+  color: var(--kind-seizure-ink);
 }
 
 .kind-suspected_seizure {
-  background: #fbf1df;
-  color: #85541e;
+  background: var(--kind-suspected-bg);
+  color: var(--kind-suspected-ink);
 }
 
 .kind-discomfort {
-  background: #e8f5f0;
-  color: #286b5e;
+  background: var(--kind-discomfort-bg);
+  color: var(--kind-discomfort-ink);
 }
 
 .event-card h2 {
@@ -304,7 +298,7 @@
 
 .event-summary {
   color: var(--muted);
-  font-size: 13px;
+  font-size: .875rem;
   white-space: pre-wrap;
 }
 
@@ -340,7 +334,7 @@
   border-radius: 14px;
   background: var(--surface-subtle);
   color: var(--muted);
-  font-size: 13px;
+  font-size: .875rem;
 }
 
 .event-detail dl {
@@ -351,7 +345,7 @@
 .event-detail dt,
 .event-detail h3 {
   color: var(--ink);
-  font-size: 13px;
+  font-size: .875rem;
   font-weight: 680;
 }
 
@@ -384,7 +378,7 @@
   .history-overview {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-    padding: 18px;
+    padding-bottom: 20px;
   }
 
   .history-toolbar {
@@ -419,10 +413,4 @@
   .history-totals div { border-left: 0; }
   .history-totals div:nth-child(even) { border-left: 1px solid var(--line); }
   .history-totals div:nth-child(n + 3) { border-top: 1px solid var(--line); }
-}
-
-@media (prefers-color-scheme: dark) {
-  .kind-seizure { background: #282844; color: #bfc4ff; }
-  .kind-suspected_seizure { background: #392c1e; color: #f1c98d; }
-  .kind-discomfort { background: #1c3530; color: #a4dfce; }
 }
