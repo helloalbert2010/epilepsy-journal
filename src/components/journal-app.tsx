@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Activity, BookOpen, ChevronDown, CirclePlus, HardDrive, MessageCircle, ShieldCheck, UserRound } from "lucide-react";
+import { Activity, BookOpen, ChevronDown, CirclePlus, HardDrive, MessageCircle, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { EventDraft, EventRecord } from "@/lib/events";
 import { eventStore } from "@/lib/event-store";
@@ -110,15 +110,16 @@ export function JournalApp({ screen }: { screen: Screen }) {
             )}
             <span>EpilepsyCare</span>
           </Link>
-          {screen !== "record" && <nav className="app-nav" aria-label="主导航">{navigation()}</nav>}
+          <nav className="app-nav app-nav-desktop" aria-label="主导航">{navigation()}</nav>
           <details className="app-menu" ref={menu} onKeyDown={(event) => {
             if (event.key === "Escape" && menu.current?.open) {
               menu.current.open = false;
               menuTrigger.current?.focus();
             }
           }}>
-            <summary aria-label="打开导航菜单" ref={menuTrigger}>
-              <span className="menu-avatar"><UserRound aria-hidden strokeWidth={1.7} /></span>
+            <summary aria-label="打开导航菜单与本地保存信息" ref={menuTrigger}>
+              <span className="menu-storage-icon"><HardDrive aria-hidden strokeWidth={1.7} /></span>
+              <span className="menu-label">本地保存</span>
               <ChevronDown aria-hidden className="menu-chevron" size={16} />
             </summary>
             <div className="app-menu-panel">
@@ -130,6 +131,7 @@ export function JournalApp({ screen }: { screen: Screen }) {
           </details>
         </div>
       </header>
+      <nav className="app-nav app-nav-mobile" aria-label="主导航">{navigation()}</nav>
       <main className="app-main">
         {storageError && <p className="form-error" role="alert">{storageError}</p>}
         {screen === "record" && <RecordScreen onSave={save} recentEvents={events} onOpenHistory={() => router.push("/history")} />}

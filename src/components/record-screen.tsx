@@ -1,7 +1,7 @@
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, AudioLines, CalendarDays, Check,
-  ChevronRight, ClipboardList, Clock3, FileText, ImagePlus, Info, Keyboard,
-  LoaderCircle, MessageSquare, MessageSquareMore, Mic, ShieldCheck,
+  ChevronRight, ClipboardList, Clock3, ImagePlus, Info, Keyboard,
+  LoaderCircle, MessageSquareMore, Mic, ShieldCheck,
   Sparkles, Square, X,
 } from "lucide-react";
 import Link from "next/link";
@@ -395,46 +395,64 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
 
   if (!editing) return (
     <section className="record-home" aria-labelledby="record-title">
-      <div className="record-home-hero">
-        <header className="record-home-heading">
-          <h1 id="record-title" tabIndex={-1} ref={landingTitle}>记录您的癫痫发作信息</h1>
-          <p>您可以通过语音或文字输入，快速记录当前情况</p>
-        </header>
-        <div className="record-home-actions">
-          <button className="record-home-mic" type="button" onClick={() => openEditor("audio")} aria-describedby="home-audio-privacy">
-            <span><Mic aria-hidden strokeWidth={1.9} /></span>
-            {recording ? "继续记录" : "开始录音"}
-          </button>
-          <div className="record-home-alternative">
-            <Keyboard aria-hidden size={19} strokeWidth={1.7} />
-            <span>或</span>
-            <button type="button" onClick={() => openEditor("text")}>输入文字</button>
-          </div>
-          <p className="record-privacy record-audio-privacy" id="home-audio-privacy">{audioPrivacy}</p>
+      <header className="record-home-heading">
+        <h1 id="record-title" tabIndex={-1} ref={landingTitle}>发作日记</h1>
+        <p>记录发作或身体不适，方便日后查看和复诊时回顾。</p>
+      </header>
+
+      <section className="record-home-compose" aria-labelledby="new-entry-title">
+        <div className="record-home-compose-copy">
+          <h2 id="new-entry-title">记下这次情况</h2>
+          <p>发作、身体不适，或其他值得留意的变化。</p>
         </div>
-        {status && <p role="status" className="record-feedback record-feedback-status record-home-feedback"><Check size={16} />{status}</p>}
+        <div className="record-home-actions">
+          <button className="record-button record-primary" type="button" onClick={() => openEditor("audio")} aria-describedby="home-audio-privacy">
+            <Mic aria-hidden size={18} strokeWidth={1.8} />{recording ? "继续记录" : "语音记录"}
+          </button>
+          <button className="record-button record-home-text" type="button" onClick={() => openEditor("text")}>
+            <Keyboard aria-hidden size={17} strokeWidth={1.8} />输入文字
+          </button>
+        </div>
+        <p className="record-home-privacy" id="home-audio-privacy">{audioPrivacy}</p>
+      </section>
+      {status && <p role="status" className="record-feedback record-feedback-status record-home-feedback"><Check aria-hidden size={16} />{status}</p>}
+
+      <div className="record-home-columns">
+        <section className="record-home-recent" aria-labelledby="home-recent-title">
+          <div className="record-home-section-heading">
+            <h2 id="home-recent-title">近期记录</h2>
+            <Link href="/history">全部记录<ChevronRight aria-hidden size={15} /></Link>
+          </div>
+          <div className="record-home-entries">
+            {recentEvents.length ? recentEvents.slice(0, 3).map((event) => (
+              <Link className="record-home-entry" href={`/history?event=${encodeURIComponent(event.id)}`} key={event.id}>
+                <div className="record-home-entry-meta">
+                  <span>{recentDate(event.occurredAt)}</span>
+                  {event.isSample && <span className="record-home-sample">示例</span>}
+                </div>
+                <div className="record-home-entry-title">
+                  <h3>{event.title}</h3>
+                  <ChevronRight aria-hidden size={16} />
+                </div>
+                {event.summary && <p>{event.summary}</p>}
+              </Link>
+            )) : (
+              <div className="record-home-empty">
+                <h3>还没有记录</h3>
+                <p>保存后，最近的记录会显示在这里。</p>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <aside className="record-home-review" aria-labelledby="home-review-title">
+          <div className="record-home-section-heading"><h2 id="home-review-title">回顾</h2></div>
+          <div className="record-home-review-card">
+            <p>从已有记录中梳理变化，准备复诊时想和医生讨论的内容。</p>
+            <Link href="/chat"><MessageSquareMore aria-hidden size={17} />与 AI 对话<ChevronRight aria-hidden size={15} /></Link>
+          </div>
+        </aside>
       </div>
-      <nav className="record-home-links" aria-label="回顾记录与 AI 对话">
-        <Link href="/history" className="record-home-card record-home-history">
-          <span className="record-home-card-icon"><FileText aria-hidden strokeWidth={1.75} /></span>
-          <span className="record-home-card-copy">
-            <strong>查看历史记录</strong>
-            <span>回顾过往的发作记录</span>
-          </span>
-          <ChevronRight aria-hidden className="record-home-arrow" size={18} strokeWidth={1.7} />
-        </Link>
-        <Link href="/chat" className="record-home-card record-home-chat">
-          <span className="record-home-card-icon" aria-hidden="true">
-            <MessageSquare className="record-home-chat-back" strokeWidth={1.6} />
-            <MessageSquareMore className="record-home-chat-front" strokeWidth={1.6} />
-          </span>
-          <span className="record-home-card-copy">
-            <strong>与 AI 对话</strong>
-            <span>获取更多信息与建议</span>
-          </span>
-          <ChevronRight aria-hidden className="record-home-arrow" size={18} strokeWidth={1.7} />
-        </Link>
-      </nav>
     </section>
   );
 
