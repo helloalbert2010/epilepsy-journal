@@ -17,10 +17,10 @@
   --action-hover: #1058ba;
   --action-ink: #fff;
   --shadow: 0 12px 32px rgb(30 42 62 / 5%);
-  --shadow-popover: 0 12px 32px rgb(30 42 62 / 10%);
+  --shadow-popover: 0 12px 32px rgb(30 42 62 / 6%);
   --glass-bg: rgb(248 249 251 / 78%);
   --glass-border: rgb(255 255 255 / 82%);
-  --glass-shadow: 0 12px 32px rgb(30 42 62 / 7%);
+  --glass-shadow: 0 12px 32px rgb(30 42 62 / 6%);
   --danger: #963d51;
   --danger-bg: #fff3f5;
   --danger-line: #f1d9df;
@@ -62,9 +62,9 @@
     --action-hover: #3488ee;
     --glass-bg: rgb(24 26 29 / 78%);
     --glass-border: rgb(255 255 255 / 12%);
-    --glass-shadow: 0 12px 32px rgb(0 0 0 / 22%);
-    --shadow: 0 12px 32px rgb(0 0 0 / 18%);
-    --shadow-popover: 0 12px 32px rgb(0 0 0 / 30%);
+    --glass-shadow: 0 12px 32px rgb(0 0 0 / 6%);
+    --shadow: 0 12px 32px rgb(0 0 0 / 6%);
+    --shadow-popover: 0 12px 32px rgb(0 0 0 / 6%);
     --danger: #f0a4b3;
     --danger-bg: #34242a;
     --danger-line: #56343e;

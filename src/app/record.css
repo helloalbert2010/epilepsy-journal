@@ -12,18 +12,18 @@
   color: var(--ink);
 }
 
-.record-home-heading { margin-bottom: 36px; }
+.record-home-heading { margin-bottom: 32px; }
 
 .record-home-kicker {
   margin-bottom: 12px;
   color: var(--teal);
-  font-size: .75rem;
+  font-size: .875rem;
   font-weight: 650;
   letter-spacing: .08em;
 }
 
 .record-home-heading h1 {
-  font-size: clamp(2.75rem, 5.7vw, 4rem);
+  font-size: clamp(2.25rem, 4.2vw, 3rem);
   font-weight: 680;
   letter-spacing: -.065em;
   line-height: 1.08;
@@ -40,8 +40,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px 32px;
-  padding: 26px 30px 22px;
+  gap: 16px 32px;
+  padding: 24px 32px;
   border: 1px solid var(--line);
   border-radius: 22px;
   background: var(--surface);
@@ -83,24 +83,25 @@
   border-top: 1px solid var(--line);
 }
 
-.record-home-entry { display: grid; grid-template-columns: minmax(102px, .35fr) minmax(0, 1.65fr); gap: 12px 24px; padding: 18px 0; transition: background-color 180ms var(--ease-spring); }
+.record-home-entry { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: start; gap: 24px; padding: 24px 0; }
 .record-home-entry + .record-home-entry { border-top: 1px solid var(--line); }
 .record-home-entry:hover .record-home-entry-title h3 { color: var(--accent); }
-.record-home-entry-meta { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: .8125rem; line-height: 1.45; }
-.record-home-kind, .record-home-sample { align-self: flex-start; padding: 2px 7px; border-radius: 999px; font-size: .6875rem; line-height: 1.4; }
+.record-home-entry-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; color: var(--muted); font-size: .8125rem; line-height: 1.45; }
+.record-home-kind, .record-home-sample { align-self: flex-start; font-size: .75rem; line-height: 1.4; }
+.record-home-kind { padding: 2px 8px; border-radius: 6px; }
 .record-home-kind { color: var(--kind-seizure-ink); background: var(--kind-seizure-bg); }
 .record-home-kind-suspected_seizure { color: var(--kind-suspected-ink); background: var(--kind-suspected-bg); }
 .record-home-kind-discomfort { color: var(--kind-discomfort-ink); background: var(--kind-discomfort-bg); }
-.record-home-sample { color: var(--muted); background: var(--surface-subtle); }
+.record-home-sample { color: var(--muted); }
+.record-home-entry-content { min-width: 0; }
 .record-home-entry-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .record-home-entry-title h3 { color: var(--ink); font-size: 1rem; font-weight: 620; line-height: 1.45; transition: color 180ms ease; }
 .record-home-entry-title svg { flex: none; color: var(--muted); }
 
 .record-home-entry p {
-  grid-column: 2;
   display: -webkit-box;
   overflow: hidden;
-  margin-top: 5px;
+  margin-top: 8px;
   color: var(--muted);
   font-size: .875rem;
   line-height: 1.65;
@@ -122,14 +123,14 @@
   .record-home { padding-block: 4px 28px; }
   .record-home-heading { margin-bottom: 28px; }
   .record-home-kicker { margin-bottom: 10px; }
-  .record-home-heading h1 { font-size: clamp(2.25rem, 9vw, 3rem); }
+  .record-home-heading h1 { font-size: clamp(2rem, 8vw, 2.5rem); }
   .record-home-heading p { font-size: .9375rem; }
   .record-home-compose { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 20px; }
   .record-home-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .record-home-actions .record-button { min-width: 0; padding-inline: 10px; }
   .record-home-privacy { grid-column: auto; }
   .record-home-columns { grid-template-columns: minmax(0, 1fr); gap: 30px; margin-top: 36px; }
-  .record-home-entry { grid-template-columns: minmax(88px, .35fr) minmax(0, 1.65fr); gap: 10px 16px; }
+  .record-home-entry { grid-template-columns: 96px minmax(0, 1fr); gap: 16px; }
   .record-home-review-card { padding: 16px 0 0; border-top: 1px solid var(--line); border-left: 0; }
 }
 
@@ -644,9 +645,7 @@
 
 .record-followup h3 span { color: var(--muted); font-size: .74rem; font-weight: 400; }
 .record-followup label { width: 100%; }
-.record-spin { animation: record-spin .9s linear infinite; }
-
-@keyframes record-spin { to { transform: rotate(360deg); } }
+.record-spin { color: var(--accent); }
 
 .record-visually-hidden {
   position: absolute;

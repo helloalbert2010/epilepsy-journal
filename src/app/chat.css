@@ -203,6 +203,88 @@
   line-height: 1.25;
 }
 
+.assistant-mark {
+  display: inline-grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  flex: none;
+  color: var(--teal);
+}
+
+.assistant-face {
+  display: grid;
+  width: 30px;
+  height: 28px;
+  align-content: center;
+  justify-items: center;
+  gap: 5px;
+  border: 1px solid currentColor;
+  border-radius: 11px 13px 12px 8px;
+  background: var(--mint);
+  transform: rotate(-5deg);
+  transition: transform 240ms var(--ease-spring), border-radius 240ms var(--ease-spring);
+}
+
+.assistant-eyes {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.assistant-eyes i {
+  width: 3px;
+  height: 4px;
+  border-radius: 999px;
+  background: currentColor;
+  transition: transform 240ms var(--ease-spring);
+}
+
+.assistant-mouth {
+  width: 7px;
+  height: 3px;
+  border-bottom: 1px solid currentColor;
+  border-radius: 0 0 6px 6px;
+  transition: width 240ms var(--ease-spring), transform 240ms var(--ease-spring);
+}
+
+.assistant-mark[data-state="thinking"] .assistant-face { transform: rotate(5deg); }
+.assistant-mark[data-state="thinking"] .assistant-eyes i { transform: scaleY(.5); }
+.assistant-mark[data-state="thinking"] .assistant-mouth { width: 4px; transform: rotate(-12deg); }
+.assistant-mark[data-state="answered"] .assistant-mouth { width: 10px; }
+.assistant-mark[data-state="error"] .assistant-face { transform: rotate(0); }
+.assistant-mark[data-state="error"] .assistant-mouth { transform: rotate(180deg); }
+
+.chat-start > .assistant-mark {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 16px;
+}
+
+.chat-start > .assistant-mark .assistant-face {
+  width: 56px;
+  height: 52px;
+  gap: 8px;
+  border-radius: 20px 24px 22px 16px;
+}
+
+.chat-start > .assistant-mark .assistant-eyes { gap: 14px; }
+.chat-start > .assistant-mark .assistant-eyes i { width: 4px; height: 6px; }
+.chat-start > .assistant-mark .assistant-mouth { width: 12px; height: 5px; }
+
+.chat-assistant-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding-bottom: 8px;
+  color: var(--muted);
+  font-size: .8125rem;
+}
+
+.chat-assistant-status > span:last-child { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.chat-assistant-status strong { color: var(--ink); font-weight: 600; }
+
 .chat-start p {
   margin-top: 7px;
   color: var(--muted);
@@ -255,17 +337,6 @@
 
 .chat-user {
   justify-content: flex-end;
-}
-
-.chat-avatar {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  flex: none;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--mint);
-  color: var(--teal);
 }
 
 .chat-bubble {
@@ -322,19 +393,6 @@
   flex: none;
 }
 
-.chat-pending {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: .875rem;
-}
-
-.chat-pending svg {
-  flex: none;
-  color: var(--teal);
-}
-
 .chat-composer {
   width: min(calc(100% - var(--chat-gutter) - var(--chat-gutter)), var(--chat-column));
   padding-block: 2px max(10px, env(safe-area-inset-bottom));
@@ -381,13 +439,28 @@
   flex: none;
   border: 0;
   border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
+  background: var(--action-bg);
+  color: var(--action-ink);
 }
 
 .chat-send:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: var(--action-hover);
 }
+
+.chat-new,
+.chat-sessions button,
+.chat-prompts button,
+.chat-send,
+.chat-history-toggle,
+.chat-sidebar-close {
+  transition: transform 160ms var(--ease-spring), background-color 160ms var(--ease-spring), color 160ms var(--ease-spring);
+}
+
+.chat-new:active,
+.chat-sessions button:active,
+.chat-prompts button:active:not(:disabled),
+.chat-history-toggle:active,
+.chat-sidebar-close:active { transform: scale(.98); }
 
 .chat-send:active:not(:disabled) { transform: scale(.95); }
 
@@ -414,8 +487,6 @@
     width: min(82vw, 290px);
     border-radius: 20px;
     box-shadow: var(--shadow-popover);
-    -webkit-backdrop-filter: blur(24px) saturate(140%);
-    backdrop-filter: blur(24px) saturate(140%);
   }
 
   .chat-sidebar.chat-history-open,
