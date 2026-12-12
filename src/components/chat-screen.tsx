@@ -11,6 +11,7 @@ import {
   MessageSquareMore,
   PanelLeft,
   Plus,
+  Square,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -30,6 +31,19 @@ const EXAMPLES = [
   { icon: Activity, text: "帮我整理最近三次记录的发作表现和恢复情况。" },
   { icon: ClipboardList, text: "结合我的记录，帮我整理一下下次复诊可以聊的重点。" },
 ];
+
+type AssistantState = "ready" | "thinking" | "answered" | "error";
+
+function AssistantMark({ state }: { state: AssistantState }) {
+  return (
+    <span className="assistant-mark" data-state={state} aria-hidden="true">
+      <span className="assistant-face">
+        <span className="assistant-eyes"><i /><i /></span>
+        <span className="assistant-mouth" />
+      </span>
+    </span>
+  );
+}
 
 function readConversation(value: string | null): Conversation | null {
   if (!value) return null;
@@ -103,6 +117,13 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
   const messages = active?.messages ?? EMPTY_MESSAGES;
   const waitingQuestion = pending?.id === activeId ? pending.content : null;
   const draft = drafts[activeId];
+  const assistantState: AssistantState = waitingQuestion ? "thinking" : draft?.error ? "error" : messages.length ? "answered" : "ready";
+  const assistantStatus = {
+    ready: ready ? "随时可以开始" : "正在读取记录…",
+    thinking: "正在查阅相关记录…",
+    answered: "已整理好，可以继续提问",
+    error: "这次查阅未完成，可以重试",
+  }[assistantState];
 
   useEffect(() => {
     if (!active) return;
@@ -166,6 +187,7 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
         }),
       });
       const result = await response.json();
+      if (request.signal.aborted) return;
       if (!response.ok) throw new Error(result.error ?? "AI 暂时无法回答。");
       if (typeof result.text !== "string") throw new Error("没有收到完整的回复，请重试。");
 
@@ -193,6 +215,15 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
       if (!request.signal.aborted) setPending(null);
       if (controller.current === request) controller.current = null;
     }
+  }
+
+  function stopReading() {
+    if (!pending) return;
+    controller.current?.abort();
+    controller.current = null;
+    updateDraft(pending.id, pending.content);
+    setPending(null);
+    composer.current?.focus();
   }
 
   const visibleMessages: Message[] = waitingQuestion
@@ -234,7 +265,7 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
             aria-label="打开对话历史" onClick={() => setHistoryOpen(!historyOpen)}>
             <PanelLeft size={18} aria-hidden />
           </button>
-          <h1 id="chat-heading">与 AI 对话</h1>
+          <h1 id="chat-heading">记录回顾</h1>
           <Link className="chat-records-link" href="/history">
             <BookOpen size={15} aria-hidden /> {ready ? events.length + " 条事件记录" : "查看事件记录"}
           </Link>
@@ -245,9 +276,9 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
             <div className="chat-flow">
               {visibleMessages.map((message, index) => (
                 <div key={index} className={"chat-message chat-" + message.role}>
-                  {message.role === "assistant" && <span className="chat-avatar" aria-hidden><MessageSquareMore size={17} /></span>}
+                  {message.role === "assistant" && <AssistantMark state="answered" />}
                   <div className="chat-bubble">
-                    <span className="chat-author">{message.role === "assistant" ? "AI 助手" : "您"}</span>
+                    <span className="chat-author">{message.role === "assistant" ? "记录助手" : "您"}</span>
                     <div className="chat-content">{message.content}</div>
                     {!!message.sourceIds?.length && (
                       <div className="chat-sources" aria-label="引用的事件记录">
@@ -264,11 +295,11 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
                   </div>
                 </div>
               ))}
-              {waitingQuestion && <p className="chat-pending" role="status"><MessageSquareMore size={16} aria-hidden /> 正在查阅相关记录…</p>}
             </div>
           ) : (
             <div className="chat-start">
-              <h2>今天想回顾哪些记录？</h2>
+              <AssistantMark state={assistantState} />
+              <h2>从你的记录中寻找线索</h2>
               <p>可以比较发作频率、回看身体感受，或整理复诊想聊的事。</p>
               <div className="chat-prompts">
                 {EXAMPLES.map(({ icon: Icon, text }) => (
@@ -286,9 +317,13 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
         </div>
 
         <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void send(); }}>
+          <div className="chat-assistant-status" role="status" aria-live="polite">
+            <AssistantMark state={assistantState} />
+            <span><strong>记录助手</strong><span>{assistantStatus}</span></span>
+          </div>
           {draft?.error && <p className="form-error" role="alert">{draft.error}</p>}
           <div className="chat-input">
-            <textarea ref={composer} aria-label="输入您想问的问题" placeholder="您想了解哪些记录？" value={draft?.text ?? ""} maxLength={1800} rows={2}
+            <textarea ref={composer} aria-label="输入关于已有记录的问题" placeholder="询问关于已有记录的问题" value={draft?.text ?? ""} maxLength={1800} rows={2}
               readOnly={!!waitingQuestion} onChange={(event) => updateDraft(activeId, event.target.value)} onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                   event.preventDefault();
@@ -296,9 +331,15 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
                 }
               }}
             />
-            <button className="chat-send" type="submit" aria-label="发送" disabled={!ready || !!pending || !draft?.text.trim()}>
-              <ArrowUp size={18} aria-hidden />
-            </button>
+            {waitingQuestion ? (
+              <button className="chat-send" type="button" aria-label="停止查阅" onClick={stopReading}>
+                <Square size={15} fill="currentColor" aria-hidden />
+              </button>
+            ) : (
+              <button className="chat-send" type="submit" aria-label="发送" disabled={!ready || !!pending || !draft?.text.trim()}>
+                <ArrowUp size={18} aria-hidden />
+              </button>
+            )}
           </div>
           <p className="chat-privacy">
             对话保存在此浏览器。需要 AI 分析时，DeepSeek 会处理问题和相关记录。诊断和治疗请与医生讨论。
