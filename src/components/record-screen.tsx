@@ -432,11 +432,13 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
                   <span className={`record-home-kind record-home-kind-${event.kind}`}>{EVENT_KIND_LABELS[event.kind]}</span>
                   {event.isSample && <span className="record-home-sample">示例</span>}
                 </div>
-                <div className="record-home-entry-title">
-                  <h3>{event.title}</h3>
-                  <ChevronRight aria-hidden size={16} />
+                <div className="record-home-entry-content">
+                  <div className="record-home-entry-title">
+                    <h3>{event.title}</h3>
+                    <ChevronRight aria-hidden size={16} />
+                  </div>
+                  {event.summary && <p>{event.summary}</p>}
                 </div>
-                {event.summary && <p>{event.summary}</p>}
               </Link>
             )) : (
               <div className="record-home-empty">
