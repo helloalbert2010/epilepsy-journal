@@ -234,7 +234,7 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
             aria-label="打开对话历史" onClick={() => setHistoryOpen(!historyOpen)}>
             <PanelLeft size={18} aria-hidden />
           </button>
-          <h1 id="chat-heading">与 AI 对话</h1>
+          <h1 id="chat-heading">记录回顾</h1>
           <Link className="chat-records-link" href="/history">
             <BookOpen size={15} aria-hidden /> {ready ? events.length + " 条事件记录" : "查看事件记录"}
           </Link>
@@ -247,7 +247,7 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
                 <div key={index} className={"chat-message chat-" + message.role}>
                   {message.role === "assistant" && <span className="chat-avatar" aria-hidden><MessageSquareMore size={17} /></span>}
                   <div className="chat-bubble">
-                    <span className="chat-author">{message.role === "assistant" ? "AI 助手" : "您"}</span>
+                    <span className="chat-author">{message.role === "assistant" ? "记录助手" : "您"}</span>
                     <div className="chat-content">{message.content}</div>
                     {!!message.sourceIds?.length && (
                       <div className="chat-sources" aria-label="引用的事件记录">
@@ -268,7 +268,7 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
             </div>
           ) : (
             <div className="chat-start">
-              <h2>今天想回顾哪些记录？</h2>
+              <h2>从你的记录中寻找线索</h2>
               <p>可以比较发作频率、回看身体感受，或整理复诊想聊的事。</p>
               <div className="chat-prompts">
                 {EXAMPLES.map(({ icon: Icon, text }) => (
@@ -288,7 +288,7 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
         <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void send(); }}>
           {draft?.error && <p className="form-error" role="alert">{draft.error}</p>}
           <div className="chat-input">
-            <textarea ref={composer} aria-label="输入您想问的问题" placeholder="您想了解哪些记录？" value={draft?.text ?? ""} maxLength={1800} rows={2}
+            <textarea ref={composer} aria-label="输入关于已有记录的问题" placeholder="询问关于已有记录的问题" value={draft?.text ?? ""} maxLength={1800} rows={2}
               readOnly={!!waitingQuestion} onChange={(event) => updateDraft(activeId, event.target.value)} onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                   event.preventDefault();

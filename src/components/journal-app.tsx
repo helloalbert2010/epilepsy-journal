@@ -16,7 +16,7 @@ type EventSource = Pick<EventRecord, "rawText" | "images" | "answers">;
 const NAV = [
   { screen: "record", href: "/", label: "记一笔", icon: CirclePlus },
   { screen: "history", href: "/history", label: "历史记录", icon: BookOpen },
-  { screen: "chat", href: "/chat", label: "与 AI 对话", icon: MessageCircle },
+  { screen: "chat", href: "/chat", label: "记录回顾", icon: MessageCircle },
 ] as const;
 
 export function JournalApp({ screen }: { screen: Screen }) {
@@ -102,12 +102,6 @@ export function JournalApp({ screen }: { screen: Screen }) {
         <div className="app-header-inner">
           <Link href="/" className="wordmark" aria-label="EpilepsyCare 发作日记首页">
             <Activity className="brand-icon" aria-hidden strokeWidth={1.9} />
-            {screen === "record" && (
-              <svg className="home-brand-wave" viewBox="0 0 78 46" aria-hidden="true" focusable="false">
-                <path d="M3 29h7q2 0 3-2l5-8q1-2 2 0l8 20q1 3 2-1L40 5q1-4 2 0l9 36q1 3 2 0l7-17q1-3 3 0l3 4q1 1 4 1h5"
-                  fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            )}
             <span>EpilepsyCare</span>
           </Link>
           <nav className="app-nav app-nav-desktop" aria-label="主导航">{navigation()}</nav>
@@ -139,7 +133,7 @@ export function JournalApp({ screen }: { screen: Screen }) {
         {screen === "chat" && <ChatScreen events={events} ready={ready} />}
       </main>
       <footer className="app-footer">
-        <ShieldCheck aria-hidden size={15} /> AI 整理可供复诊参考。诊断和治疗请与医生讨论。
+        <ShieldCheck aria-hidden size={15} /> 辅助整理可供复诊参考。诊断和治疗请与医生讨论。
       </footer>
     </div>
   );

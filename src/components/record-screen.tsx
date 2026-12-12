@@ -2,7 +2,7 @@ import {
   ArrowDownRight, ArrowLeft, ArrowRight, AudioLines, CalendarDays, Check,
   ChevronRight, ClipboardList, Clock3, ImagePlus, Info, Keyboard,
   LoaderCircle, MessageSquareMore, Mic, ShieldCheck,
-  Sparkles, Square, X,
+  Square, X,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
@@ -396,14 +396,15 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
   if (!editing) return (
     <section className="record-home" aria-labelledby="record-title">
       <header className="record-home-heading">
-        <h1 id="record-title" tabIndex={-1} ref={landingTitle}>发作日记</h1>
-        <p>记录发作或身体不适，方便日后查看和复诊时回顾。</p>
+        <p className="record-home-kicker">发作与身体记录</p>
+        <h1 id="record-title" tabIndex={-1} ref={landingTitle}>记下当时的细节</h1>
+        <p>记录发作或身体不适，之后可以和医生一起回顾。</p>
       </header>
 
       <section className="record-home-compose" aria-labelledby="new-entry-title">
         <div className="record-home-compose-copy">
-          <h2 id="new-entry-title">记下这次情况</h2>
-          <p>发作、身体不适，或其他值得留意的变化。</p>
+          <h2 id="new-entry-title">从一种熟悉的方式开始</h2>
+          <p>说出或写下你记得的部分，细节可以之后补充。</p>
         </div>
         <div className="record-home-actions">
           <button className="record-button record-primary" type="button" onClick={() => openEditor("audio")} aria-describedby="home-audio-privacy">
@@ -428,6 +429,7 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
               <Link className="record-home-entry" href={`/history?event=${encodeURIComponent(event.id)}`} key={event.id}>
                 <div className="record-home-entry-meta">
                   <span>{recentDate(event.occurredAt)}</span>
+                  <span className={`record-home-kind record-home-kind-${event.kind}`}>{EVENT_KIND_LABELS[event.kind]}</span>
                   {event.isSample && <span className="record-home-sample">示例</span>}
                 </div>
                 <div className="record-home-entry-title">
@@ -446,10 +448,10 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
         </section>
 
         <aside className="record-home-review" aria-labelledby="home-review-title">
-          <div className="record-home-section-heading"><h2 id="home-review-title">回顾</h2></div>
+          <div className="record-home-section-heading"><h2 id="home-review-title">复诊前回顾</h2></div>
           <div className="record-home-review-card">
-            <p>从已有记录中梳理变化，准备复诊时想和医生讨论的内容。</p>
-            <Link href="/chat"><MessageSquareMore aria-hidden size={17} />与 AI 对话<ChevronRight aria-hidden size={15} /></Link>
+            <p>把一段时间里的情况放在一起看，整理想和医生讨论的内容。</p>
+            <Link href="/chat"><MessageSquareMore aria-hidden size={17} />回顾记录<ChevronRight aria-hidden size={15} /></Link>
           </div>
         </aside>
       </div>
@@ -536,7 +538,7 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
                   ))}
                   {pendingPhotos && (
                     <button className="record-button record-tool" type="button" onClick={describePhotos} disabled={locked}>
-                      {busy === "image" ? <LoaderCircle className="record-spin" size={15} /> : <Sparkles size={15} />}识别图片
+                      {busy === "image" ? <LoaderCircle className="record-spin" size={15} /> : <ImagePlus size={15} />}识别图片
                     </button>
                   )}
                 </div>
@@ -546,8 +548,8 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
                 <button className="record-link" type="button" onClick={manualDraft} disabled={locked}>手动填写</button>
                 <button className="record-button record-primary" type="button"
                   disabled={locked || pendingPhotos || (!text.trim() && !descriptions.length)} onClick={() => analyze()}>
-                  {busy === "analyze" ? <LoaderCircle className="record-spin" size={18} /> : <Sparkles size={18} />}
-                  {busy === "analyze" ? "正在整理…" : "请 AI 整理"}
+                  {busy === "analyze" ? <LoaderCircle className="record-spin" size={18} /> : <ClipboardList size={18} />}
+                  {busy === "analyze" ? "正在整理…" : "整理这段记录"}
                   {busy !== "analyze" && <ArrowRight size={17} />}
                 </button>
               </div>
@@ -570,7 +572,7 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
 
               {questions.length > 0 && (
                 <div className="record-followup">
-                  <h3><Sparkles size={17} />补充问题<span>选填</span></h3>
+                  <h3><MessageSquareMore size={17} />补充问题<span>选填</span></h3>
                   {questions.map((question) => (
                     <label key={question}>{question}
                       <input value={followups[question] || ""} placeholder="输入你记得的情况" maxLength={500} disabled={locked}
@@ -580,7 +582,7 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
                   <button className="record-button record-tool" type="button" disabled={locked || !Object.values(followups).some((answer) => answer.trim())}
                     onClick={() => analyze([...answers, ...questions.flatMap((question) => followups[question]?.trim()
                       ? [{ question, answer: followups[question].trim() }] : [])])}>
-                    {busy === "analyze" ? <LoaderCircle className="record-spin" size={16} /> : <Sparkles size={16} />}补充后重新整理
+                    {busy === "analyze" ? <LoaderCircle className="record-spin" size={16} /> : <ClipboardList size={16} />}补充后重新整理
                   </button>
                 </div>
               )}
@@ -625,7 +627,7 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
 
           {error && <p role="alert" className="record-feedback record-feedback-error"><Info size={16} />{error}</p>}
           {status && <p role="status" className="record-feedback record-feedback-status"><Check size={16} />{status}</p>}
-          <p className="record-privacy"><ShieldCheck size={16} />识别图片时，图片会发给智谱。点击 AI 整理后，描述会发给 DeepSeek。</p>
+          <p className="record-privacy"><ShieldCheck size={16} />识别图片时，图片会发给智谱。整理记录时，描述会发给 DeepSeek。</p>
         </div>
 
         <aside className="record-sidebar" aria-label="记事提示与近期事件">

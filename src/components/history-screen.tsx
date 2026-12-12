@@ -53,7 +53,7 @@ export function HistoryScreen({ events, ready }: { events: EventRecord[]; ready:
           <p>回看记下的发作和身体不适，复诊时也方便翻看。</p>
         </div>
         <div className="history-actions">
-          <Link className="secondary-action" href="/chat"><MessageCircle size={15} aria-hidden />与 AI 对话</Link>
+          <Link className="secondary-action" href="/chat"><MessageCircle size={15} aria-hidden />记录回顾</Link>
           <Link className="primary-action" href="/"><Plus size={16} aria-hidden />记一笔</Link>
         </div>
       </header>
