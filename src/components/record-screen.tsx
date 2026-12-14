@@ -1,7 +1,7 @@
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, AudioLines, CalendarDays, Check,
-  ChevronRight, ClipboardList, Clock3, ImagePlus, Info,
-  FileText, Lightbulb, LoaderCircle, MessageSquareMore, Mic, ShieldCheck,
+  ChevronDown, ChevronRight, ClipboardList, Clock3, ImagePlus, Info,
+  FileText, LoaderCircle, MessageSquareMore, Mic, ShieldCheck,
   PencilLine,
   Square, X,
 } from "lucide-react";
@@ -414,53 +414,46 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
           </button>
           <p id="home-audio-privacy">{audioPrivacy}</p>
         </div>
+        <details className="record-home-guide">
+          <summary>记录时间、表现和恢复情况<ChevronDown aria-hidden size={15} /></summary>
+          <div className="record-home-guide-content">
+            <p>记下发作前后的状态、持续时间、用药或受伤情况。保存前可以核对和补充。</p>
+            <Link href="/chat">复诊前整理记录<ArrowRight aria-hidden size={14} /></Link>
+          </div>
+        </details>
       </section>
 
       {status && <p role="status" className="record-feedback record-feedback-status record-home-feedback"><Check aria-hidden size={16} />{status}</p>}
 
-      <div className="record-home-rule" />
-      <div className="record-home-columns">
-        <section className="record-home-recent" aria-labelledby="home-recent-title">
-          <div className="record-home-section-heading">
-            <h2 id="home-recent-title">最近记录</h2>
-            <Link href="/history">查看全部<ArrowRight aria-hidden size={16} /></Link>
-          </div>
-          <div className="record-home-entries">
-            {recentEvents.length ? recentEvents.slice(0, 3).map((event) => (
-              <Link className="record-home-entry" href={`/history?event=${encodeURIComponent(event.id)}`} key={event.id}>
-                <span className="record-home-entry-icon" aria-hidden="true">
-                  {event.images?.length ? <ImagePlus size={21} /> : <FileText size={21} />}
-                </span>
-                <span className="record-home-entry-copy">
+      <section className="record-home-recent" aria-labelledby="home-recent-title">
+        <div className="record-home-section-heading">
+          <h2 id="home-recent-title">最近记录</h2>
+          <Link href="/history">查看全部<ArrowRight aria-hidden size={16} /></Link>
+        </div>
+        <div className="record-home-entries">
+          {recentEvents.length ? recentEvents.slice(0, 3).map((event) => (
+            <Link className="record-home-entry" href={`/history?event=${encodeURIComponent(event.id)}`} key={event.id}>
+              <span className="record-home-entry-copy">
+                <span className="record-home-entry-title">
                   <strong>{event.title}</strong>
-                  <span className="record-home-entry-meta">{recentDate(event.occurredAt)}{event.durationText ? ` · ${event.durationText}` : event.durationSeconds ? ` · 约 ${Math.max(1, Math.round(event.durationSeconds / 60))} 分钟` : ""}</span>
                   <span className={`record-home-kind record-home-kind-${event.kind}`}>{EVENT_KIND_LABELS[event.kind]}</span>
-                  {event.isSample && <span className="record-home-sample">预置示例</span>}
+                  <span className="record-home-record-status">{event.isSample ? "预置示例" : "已保存"}</span>
                 </span>
-                <ChevronRight className="record-home-entry-chevron" aria-hidden size={19} />
-              </Link>
-            )) : (
-              <div className="record-home-empty">
-                <FileText aria-hidden size={21} />
-                <h3>还没有记录</h3>
-                <p>保存后，最近的记录会显示在这里。</p>
-              </div>
-            )}
-          </div>
-        </section>
-
-        <aside className="record-home-review" aria-labelledby="home-review-title">
-          <div className="record-home-tips">
-            <h2 id="home-review-title"><Lightbulb aria-hidden size={21} />记录小贴士</h2>
-            <ol>
-              <li><span>1</span><div><strong>记录完整的信息</strong><p>记下发作时间、表现、持续时间和恢复情况。</p></div></li>
-              <li><span>2</span><div><strong>复诊前一起回顾</strong><p>查看历史记录，整理想和医生讨论的重点。</p></div></li>
-              <li><span>3</span><div><strong>保存前核对内容</strong><p>整理后的事件可以先检查和补充，再保存。</p></div></li>
-            </ol>
-            <Link className="record-home-review-link" href="/chat">整理复诊重点<ArrowRight aria-hidden size={15} /></Link>
-          </div>
-        </aside>
-      </div>
+                <span className="record-home-entry-meta">
+                  {recentDate(event.occurredAt)}
+                  {event.durationText ? ` · ${event.durationText}` : event.durationSeconds ? ` · 约 ${Math.max(1, Math.round(event.durationSeconds / 60))} 分钟` : ""}
+                </span>
+              </span>
+              <ChevronRight className="record-home-entry-chevron" aria-hidden size={17} />
+            </Link>
+          )) : (
+            <div className="record-home-empty">
+              <h3>还没有记录</h3>
+              <p>保存后，最近的记录会显示在这里。</p>
+            </div>
+          )}
+        </div>
+      </section>
     </section>
   );
 
