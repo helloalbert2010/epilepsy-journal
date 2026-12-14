@@ -3,6 +3,8 @@ import "./globals.css";
 import "./record.css";
 import "./history.css";
 import "./chat.css";
+import "./privacy.css";
+import { AiConsentProvider } from "@/components/ai-consent";
 
 export const metadata: Metadata = {
   title: "EpilepsyCare · 健康随记",
@@ -11,5 +13,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="zh-CN"><body>{children}</body></html>;
+  return <html lang="zh-CN"><body><AiConsentProvider>{children}</AiConsentProvider></body></html>;
 }

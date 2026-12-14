@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, ChevronDown, Clock3, FileText, MessageCircle, Plus, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, ChevronDown, Clock3, Download, FileText, MessageCircle, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { EVENT_KIND_LABELS, eventCalendarDay, eventKindSchema, type EventRecord } from "@/lib/events";
 import { eventStore } from "@/lib/event-store";
+import { CHAT_STORAGE_PREFIX } from "@/lib/browser-data";
 
 export function displayDate(date: string | null) {
   if (!date) return "发生时间未记录";
@@ -22,7 +23,23 @@ function monthLabel(date: Date) {
   return new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long" }).format(date);
 }
 
-export function HistoryScreen({ events, ready }: { events: EventRecord[]; ready: boolean }) {
+interface HistoryScreenProps {
+  events: EventRecord[];
+  ready: boolean;
+  onDelete: (id: string) => Promise<void>;
+  onDeleteUserRecords: () => Promise<void>;
+}
+
+function fileDataUrl(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("无法读取附件"));
+    reader.onerror = () => reject(reader.error ?? new Error("无法读取附件"));
+    reader.readAsDataURL(file);
+  });
+}
+
+export function HistoryScreen({ events, ready, onDelete, onDeleteUserRecords }: HistoryScreenProps) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [search, setSearch] = useState("");
   const [month, setMonth] = useState(() => {
@@ -31,6 +48,9 @@ export function HistoryScreen({ events, ready }: { events: EventRecord[]; ready:
   });
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [highlight, setHighlight] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const userEvents = events.filter((event) => !event.isSample);
   const query = search.trim().toLocaleLowerCase();
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const countsByDay = useMemo(() => {
@@ -71,6 +91,60 @@ export function HistoryScreen({ events, ready }: { events: EventRecord[]; ready:
     setSelectedDay(null);
   }
 
+  async function exportRecords() {
+    if (!userEvents.length || exporting) return;
+    setExporting(true);
+    setActionError("");
+    try {
+      const records = await Promise.all(userEvents.map(async (event) => ({
+        ...event,
+        attachments: await Promise.all((await eventStore.photos(event.id)).map(async (file) => ({
+          name: file.name,
+          type: file.type,
+          dataUrl: await fileDataUrl(file),
+        }))),
+      })));
+      const conversations: { key: string; data: string | null }[] = [];
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (key?.startsWith(CHAT_STORAGE_PREFIX)) conversations.push({ key, data: localStorage.getItem(key) });
+      }
+      const blob = new Blob([JSON.stringify({ format: "EpilepsyCare export v1", exportedAt: new Date().toISOString(), records, conversations }, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `health-notes-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setActionError("导出未完成，请检查浏览器是否允许读取本地附件后重试。");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function removeRecord(event: EventRecord) {
+    if (event.isSample || !window.confirm("删除这条保存在此浏览器的记录及其图片附件？此操作无法撤销。")) return;
+    setActionError("");
+    try {
+      await onDelete(event.id);
+    } catch {
+      setActionError("记录未能删除，请重试。");
+    }
+  }
+
+  async function removeAllUserRecords() {
+    if (!userEvents.length || !window.confirm(`删除此浏览器中的 ${userEvents.length} 条本人记录、图片附件和 AI 对话？预置示例会保留，此操作无法撤销。`)) return;
+    setActionError("");
+    try {
+      await onDeleteUserRecords();
+    } catch {
+      setActionError("记录未能全部删除，请重试。");
+    }
+  }
+
   useEffect(() => {
     function readCitation() {
       const id = new URLSearchParams(window.location.search).get("event") ?? "";
@@ -101,10 +175,19 @@ export function HistoryScreen({ events, ready }: { events: EventRecord[]; ready:
           <p>回看记下的发作和身体不适，复诊时也方便翻看。</p>
         </div>
         <div className="history-actions">
+          <button className="secondary-action" type="button" onClick={exportRecords} disabled={!userEvents.length || exporting}>
+            <Download size={15} aria-hidden />{exporting ? "正在导出…" : "导出本人记录"}
+          </button>
+          <button className="history-delete-all" type="button" onClick={removeAllUserRecords} disabled={!userEvents.length}>
+            删除本人记录
+          </button>
           <Link className="secondary-action" href="/chat"><MessageCircle size={15} aria-hidden />记录回顾</Link>
           <Link className="primary-action" href="/"><Plus size={16} aria-hidden />记一笔</Link>
         </div>
       </header>
+
+      <p className="history-data-rights">记录、图片附件和 AI 对话保存在此浏览器。导出文件包含本人记录、图片原件和对话，请妥善保管；预置示例不会导出或删除。</p>
+      {actionError && <p className="history-action-error" role="alert">{actionError}</p>}
 
       {ready && <EventOverview events={events} />}
 
@@ -162,7 +245,7 @@ export function HistoryScreen({ events, ready }: { events: EventRecord[]; ready:
 
       {!ready ? <p className="loading-state" role="status">正在读取记录…</p> : visible.length ? (
         <div className="event-grid">
-          {visible.map((event) => <EventCard key={event.id} event={event} highlighted={event.id === highlight} />)}
+          {visible.map((event) => <EventCard key={event.id} event={event} highlighted={event.id === highlight} onDelete={() => void removeRecord(event)} />)}
         </div>
       ) : (
         <div className="empty-panel">
@@ -220,7 +303,7 @@ function EventOverview({ events }: { events: EventRecord[] }) {
   );
 }
 
-function EventCard({ event, highlighted }: { event: EventRecord; highlighted: boolean }) {
+function EventCard({ event, highlighted, onDelete }: { event: EventRecord; highlighted: boolean; onDelete: () => void }) {
   const [expanded, setExpanded] = useState(highlighted);
   const [photos, setPhotos] = useState<{ url: string; name: string }[]>([]);
   const [photoError, setPhotoError] = useState(false);
@@ -257,8 +340,13 @@ function EventCard({ event, highlighted }: { event: EventRecord; highlighted: bo
         <div className="event-badges">
           <span className={`kind-badge kind-${event.kind}`}>{EVENT_KIND_LABELS[event.kind]}</span>
           {event.isSample && <span className="event-sample">预置示例</span>}
+          {!event.isSample && <span className="event-sample">本人记录</span>}
+          {event.aiAssisted && <span className="event-ai-assisted">AI 辅助整理</span>}
         </div>
-        <span className="event-date"><CalendarDays size={14} aria-hidden /> {displayDate(event.occurredAt)}</span>
+        <div className="event-date-actions">
+          <span className="event-date"><CalendarDays size={14} aria-hidden /> {displayDate(event.occurredAt)}</span>
+          {!event.isSample && <button className="event-delete" type="button" onClick={onDelete} aria-label={`删除记录：${event.title}`}><Trash2 size={15} aria-hidden />删除</button>}
+        </div>
       </div>
       <h2>{event.title}</h2>
       <p className="event-summary">{event.summary}</p>

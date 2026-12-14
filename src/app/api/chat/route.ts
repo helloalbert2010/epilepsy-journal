@@ -9,6 +9,7 @@ import {
   timeZoneOrDefault,
 } from "@/lib/events";
 import { deepseek, ProviderError } from "@/lib/providers";
+import { guardApiRequest } from "@/lib/api-guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 240;
@@ -425,6 +426,8 @@ async function analysisHistory(
 }
 
 export async function POST(request: Request) {
+  const blocked = guardApiRequest(request, "chat", 20);
+  if (blocked) return blocked;
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "请确认问题和事件记录的格式。" }, { status: 400 });
 

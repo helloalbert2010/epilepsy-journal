@@ -7,10 +7,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useAiConsent } from "@/components/ai-consent";
 import { EVENT_KIND_LABELS, type EventDraft, type EventRecord } from "@/lib/events";
 
 type Answer = { question: string; answer: string };
-type Source = Pick<EventRecord, "rawText" | "images" | "answers">;
+type Source = Pick<EventRecord, "rawText" | "images" | "answers" | "aiAssisted">;
 type Attachment = { id: string; file: File; preview: string; text?: string };
 
 interface RecordScreenProps {
@@ -100,6 +101,7 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
   const [busy, setBusy] = useState<"record" | "audio" | "image" | "analyze" | "save" | null>(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [aiAssisted, setAiAssisted] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
   const editedFields = useRef(new Set<keyof EventDraft>());
   const stream = useRef<MediaStream | null>(null);
@@ -113,6 +115,7 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
   const editorTitle = useRef<HTMLHeadingElement>(null);
   const audioUrl = useRef<string | null>(null);
   const audioRequest = useRef<AbortController | null>(null);
+  const { requestConsent } = useAiConsent();
 
   const descriptions = attachments.map((attachment) => attachment.text?.trim() || "").filter(Boolean);
   const pendingPhotos = attachments.some((attachment) => attachment.text === undefined);
@@ -170,6 +173,10 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
     setStatus("");
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
       setError("当前浏览器无法启用麦克风。请用支持录音的浏览器访问 HTTPS 或本地地址，也可以直接输入文字。");
+      return;
+    }
+    if (!(await requestConsent())) {
+      setStatus("语音转写需先同意将录音发送给智谱。你仍可直接输入文字。");
       return;
     }
     setBusy("record");
@@ -232,6 +239,10 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
 
   async function transcribe(blob: Blob) {
     if (audioRequest.current) return;
+    if (!(await requestConsent())) {
+      setError("录音已保留在当前浏览器，未发送给智谱。你可以重新授权后转写，或直接输入文字。");
+      return;
+    }
     const request = new AbortController();
     audioRequest.current = request;
     setBusy("audio");
@@ -242,6 +253,7 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
       const combined = [text.trim(), transcript.trim()].filter(Boolean).join("\n");
       if (combined.length > maxText) throw new Error("合并后超出文字上限，请先缩短当前描述，再试一次。");
       setText(combined);
+      setAiAssisted(true);
       clearRecording();
       setStatus("语音已转成文字，可以在描述里修改。");
     } catch (caught) {
@@ -283,6 +295,10 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
   }
 
   async function describePhotos() {
+    if (!(await requestConsent())) {
+      setStatus("图片会发送给智谱识别。你可以继续手动描述图片内容。");
+      return;
+    }
     setBusy("image");
     setError("");
     setStatus("");
@@ -298,6 +314,7 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
       if (failure?.status === "rejected") {
         setError(failure.reason instanceof Error ? failure.reason.message : "有图片未能识别，可以重试或移除。");
       } else {
+        setAiAssisted(true);
         setStatus("图片已转换为文字描述。");
       }
     } finally {
@@ -306,6 +323,10 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
   }
 
   async function analyze(nextAnswers: Answer[] = []) {
+    if (!(await requestConsent())) {
+      setStatus("AI 整理需先同意向 DeepSeek 发送相关文字。你仍可手动填写并保存。");
+      return;
+    }
     setBusy("analyze");
     setError("");
     setStatus("");
@@ -329,6 +350,7 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
       setQuestions(result.questions);
       setAnswers(nextAnswers);
       setFollowups({});
+      setAiAssisted(true);
       moveToReview();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "整理未完成，请重试。");
@@ -374,8 +396,10 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
         rawText: text.trim() || undefined,
         images: descriptions.length ? descriptions : undefined,
         answers: answers.length || submittedAnswers.length ? [...answers, ...submittedAnswers] : undefined,
+        aiAssisted,
       }, attachments.map(({ file }) => file));
       setDraft(null);
+      setAiAssisted(false);
       editedFields.current.clear();
       setQuestions([]);
       setAnswers([]);
@@ -400,6 +424,8 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
         <h1 id="record-title" tabIndex={-1} ref={landingTitle}>健康随记</h1>
         <p>记录发作和身体不适，帮助您更好地回顾和整理复诊信息。</p>
       </header>
+
+      <p className="record-emergency-note">如发作持续超过 5 分钟、连续发作且尚未恢复、呼吸困难或严重受伤，请立即拨打 120。</p>
 
       <section className="record-home-start" aria-labelledby="new-entry-title">
         <h2 id="new-entry-title" className="record-visually-hidden">开始记录</h2>
@@ -438,6 +464,7 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
                   <strong>{event.title}</strong>
                   <span className={`record-home-kind record-home-kind-${event.kind}`}>{EVENT_KIND_LABELS[event.kind]}</span>
                   <span className="record-home-record-status">{event.isSample ? "预置示例" : "已保存"}</span>
+                  {event.aiAssisted && <span className="record-home-record-status">AI 辅助整理</span>}
                 </span>
                 <span className="record-home-entry-meta">
                   {recentDate(event.occurredAt)}
@@ -626,7 +653,8 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
 
           {error && <p role="alert" className="record-feedback record-feedback-error"><Info size={16} />{error}</p>}
           {status && <p role="status" className="record-feedback record-feedback-status"><Check size={16} />{status}</p>}
-          <p className="record-privacy"><ShieldCheck size={16} />识别图片时，图片会发给智谱。整理记录时，描述会发给 DeepSeek。</p>
+          <p className="record-privacy"><ShieldCheck size={16} />图片识别会将图片发送给智谱，AI 整理会将相关文字发送给 DeepSeek。</p>
+          {aiAssisted && <p className="record-ai-note">AI 辅助草稿，请核对后再保存。</p>}
         </div>
 
         <aside className="record-sidebar" aria-label="记事提示与近期事件">

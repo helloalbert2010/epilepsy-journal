@@ -39,6 +39,26 @@
   font-size: .875rem;
 }
 
+.history-actions button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.history-actions button:hover:not(:disabled) { background: var(--surface-subtle); color: var(--ink); }
+.history-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.history-actions .history-delete-all { border-color: transparent; background: transparent; color: var(--danger); }
+.history-data-rights { margin: -10px 0 18px; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.history-action-error { margin-bottom: 14px; padding: 9px 12px; border: 1px solid var(--danger-line); border-radius: 10px; background: var(--danger-bg); color: var(--danger); font-size: .875rem; }
+
 .history-overview {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
@@ -373,6 +393,11 @@
   justify-content: space-between;
   flex-wrap: wrap;
 }
+
+.event-date-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.event-ai-assisted { color: var(--muted); font-size: .75rem; }
+.event-delete { display: inline-flex; min-height: 40px; align-items: center; gap: 5px; padding: 4px 8px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: .75rem; }
+.event-delete:hover { background: var(--danger-bg); color: var(--danger); }
 
 .event-badges {
   flex-wrap: wrap;

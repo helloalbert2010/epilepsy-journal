@@ -20,12 +20,14 @@ import {
 import { useEffect, useRef, useState } from "react";
 import type { EventDraft, EventRecord } from "@/lib/events";
 import { eventStore } from "@/lib/event-store";
+import { ACTIVE_CHAT_SESSION_KEY, CHAT_STORAGE_PREFIX } from "@/lib/browser-data";
 import { RecordScreen } from "./record-screen";
 import { HistoryScreen } from "./history-screen";
 import { ChatScreen } from "./chat-screen";
+import { useAiConsent } from "@/components/ai-consent";
 
 type Screen = "record" | "history" | "chat";
-type EventSource = Pick<EventRecord, "rawText" | "images" | "answers">;
+type EventSource = Pick<EventRecord, "rawText" | "images" | "answers" | "aiAssisted">;
 
 const NAV = [
   { screen: "record", href: "/", label: "健康随记", mobileLabel: "记一笔", icon: House },
@@ -44,6 +46,7 @@ export function JournalApp({ screen }: { screen: Screen }) {
   const menuTrigger = useRef<HTMLElement>(null);
   const updates = useRef<BroadcastChannel | null>(null);
   const router = useRouter();
+  const { revokeConsent } = useAiConsent();
 
   useEffect(() => {
     function closeOutside(event: PointerEvent) {
@@ -113,6 +116,24 @@ export function JournalApp({ screen }: { screen: Screen }) {
     }
   }
 
+  async function deleteEvent(id: string) {
+    await eventStore.delete(id);
+    setEvents((current) => current.filter((event) => event.id !== id));
+    updates.current?.postMessage("deleted");
+  }
+
+  async function deleteUserRecords() {
+    await eventStore.deleteUserRecords();
+    for (let index = localStorage.length - 1; index >= 0; index -= 1) {
+      const key = localStorage.key(index);
+      if (key?.startsWith(CHAT_STORAGE_PREFIX)) localStorage.removeItem(key);
+    }
+    sessionStorage.removeItem(ACTIVE_CHAT_SESSION_KEY);
+    revokeConsent();
+    setEvents((current) => current.filter((event) => event.isSample));
+    updates.current?.postMessage("deleted-user-records");
+  }
+
   function navigation(isMenu = false, mobile = false) {
     return NAV.map(({ screen: key, href, label, mobileLabel, icon: Icon }) => (
       <Link
@@ -154,9 +175,11 @@ export function JournalApp({ screen }: { screen: Screen }) {
         </div>
         <div className="sidebar-secondary">
           <button type="button" onClick={toggleTheme}><Settings2 aria-hidden size={17} />{theme === "dark" ? "浅色外观" : "深色外观"}</button>
+          <button type="button" onClick={revokeConsent}><ShieldCheck aria-hidden size={17} />撤回 AI 授权</button>
           <details className="sidebar-about">
             <summary><Info aria-hidden size={17} />关于 EpilepsyCare</summary>
             <p>记录发作和身体不适，整理信息供复诊时回顾。诊断和治疗请与医生讨论。</p>
+            <Link href="/privacy" className="sidebar-privacy-link">隐私与数据处理说明</Link>
           </details>
         </div>
       </aside>
@@ -196,7 +219,7 @@ export function JournalApp({ screen }: { screen: Screen }) {
       <main className="app-main">
         {storageError && <p className="form-error" role="alert">{storageError}</p>}
         {screen === "record" && <RecordScreen onSave={save} recentEvents={events} onOpenHistory={() => router.push("/history")} />}
-        {screen === "history" && <HistoryScreen events={events} ready={ready} />}
+        {screen === "history" && <HistoryScreen events={events} ready={ready} onDelete={deleteEvent} onDeleteUserRecords={deleteUserRecords} />}
         {screen === "chat" && <ChatScreen events={events} ready={ready} />}
       </main>
       <footer className="app-footer">

@@ -35,6 +35,20 @@
   line-height: 1.6;
 }
 
+.record-emergency-note {
+  max-width: 64rem;
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+
+.record-ai-note {
+  margin-top: .45rem;
+  color: var(--muted);
+  font-size: .8125rem;
+}
+
 .record-home-start {
   display: flex;
   width: 100%;

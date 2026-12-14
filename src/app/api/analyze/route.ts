@@ -7,6 +7,7 @@ import {
   timeZoneOrDefault,
 } from "@/lib/events";
 import { deepseek, ProviderError } from "@/lib/providers";
+import { guardApiRequest } from "@/lib/api-guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -48,6 +49,8 @@ occurredAt 仅用 YYYY-MM-DD 或 YYYY-MM-DDTHH:mm（无时区偏移，本地时�
 missing 从 occurredAt、duration、during、responsiveness、recovery、injury、witness 中挑选必要且可以补充的缺失信息，最多三项。答复已经说明未知时不要重复提问。对于普通不适优先考虑日期、持续时间或具体表现；若资料足够，missing 填空数组。`;
 
 export async function POST(request: Request) {
+  const blocked = guardApiRequest(request, "analyze", 12, 60_000, 96 * 1024);
+  if (blocked) return blocked;
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return Response.json({ error: "请填写一段记录或添加附件描述，并确认输入长度。" }, { status: 400 });
