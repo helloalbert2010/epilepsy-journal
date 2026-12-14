@@ -1,7 +1,8 @@
 import {
-  ArrowDownRight, ArrowLeft, ArrowRight, AudioLines, CalendarDays, Check,
-  ChevronRight, ClipboardList, Clock3, ImagePlus, Info, Keyboard,
-  LoaderCircle, MessageSquareMore, Mic, ShieldCheck,
+  Activity, ArrowDownRight, ArrowLeft, ArrowRight, AudioLines, CalendarDays, Check,
+  ChevronRight, ClipboardList, Clock3, ImagePlus, Info,
+  FileText, Lightbulb, LoaderCircle, MessageSquareMore, Mic, ShieldCheck,
+  ChartNoAxesColumnIncreasing, PencilLine,
   Square, X,
 } from "lucide-react";
 import Link from "next/link";
@@ -15,6 +16,7 @@ type Attachment = { id: string; file: File; preview: string; text?: string };
 interface RecordScreenProps {
   onSave: (draft: EventDraft, source?: Source, files?: File[]) => Promise<void>;
   recentEvents: EventRecord[];
+  ready: boolean;
   onOpenHistory: () => void;
 }
 
@@ -86,7 +88,7 @@ function recentDate(occurredAt: string | null) {
   return `${Number(month)}月${Number(day)}日${time ? ` ${time}` : ""}`;
 }
 
-export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScreenProps) {
+export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: RecordScreenProps) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
@@ -116,6 +118,7 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
   const descriptions = attachments.map((attachment) => attachment.text?.trim() || "").filter(Boolean);
   const pendingPhotos = attachments.some((attachment) => attachment.text === undefined);
   const isRecording = recordingSeconds !== null;
+  const hasRecentEvents = ready && recentEvents.length > 0;
   const locked = !!busy || isRecording;
 
   useEffect(() => {
@@ -394,54 +397,60 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
   }
 
   if (!editing) return (
-    <section className="record-home" aria-labelledby="record-title">
-      <header className="record-home-heading">
-        <p className="record-home-kicker">发作与身体记录</p>
-        <h1 id="record-title" tabIndex={-1} ref={landingTitle}>记下当时的细节</h1>
-        <p>记录发作或身体不适，之后可以和医生一起回顾。</p>
+    <section className={hasRecentEvents ? "record-home record-home-has-events" : "record-home"} aria-labelledby="record-title">
+      <header className="record-home-heading" aria-label="EpilepsyCare 发作日记">
+        <p className="record-home-kicker"><span>记录</span><i>·</i><span>整理</span><i>·</i><span>回顾</span></p>
+        <span className="record-home-symbol" aria-hidden="true"><Activity size={48} strokeWidth={1.9} /></span>
+        <h1 id="record-title" tabIndex={-1} ref={landingTitle}><span>EpilepsyCare</span><span>发作日记</span></h1>
+        <p>记录发作和身体不适，帮助您更好地回顾和整理复诊信息。</p>
       </header>
 
-      <section className="record-home-compose" aria-labelledby="new-entry-title">
-        <div className="record-home-compose-copy">
-          <h2 id="new-entry-title">从一种熟悉的方式开始</h2>
-          <p>说出或写下你记得的部分，细节可以之后补充。</p>
-        </div>
-        <div className="record-home-actions">
-          <button className="record-button record-primary" type="button" onClick={() => openEditor("audio")} aria-describedby="home-audio-privacy">
-            <Mic aria-hidden size={18} strokeWidth={1.8} />{recording ? "继续记录" : "语音记录"}
+      <section className="record-home-start" aria-labelledby="new-entry-title">
+        <h2 id="new-entry-title" className="record-visually-hidden">开始记录</h2>
+        <button className="record-home-primary" type="button" onClick={() => openEditor("text")}>
+          <PencilLine aria-hidden size={20} strokeWidth={1.9} />
+          <span>记录发作</span>
+          <ChevronRight aria-hidden size={19} />
+        </button>
+        <p className="record-home-divider"><span>或查看</span></p>
+        <nav className="record-home-secondary" aria-label="记录导航">
+          <Link href="/history"><Clock3 aria-hidden size={20} />历史记录<ChevronRight aria-hidden size={18} /></Link>
+          <Link href="/chat"><ChartNoAxesColumnIncreasing aria-hidden size={20} />复诊回顾<ChevronRight aria-hidden size={18} /></Link>
+        </nav>
+        <div className="record-home-extra-entry">
+          <button className="record-home-voice" type="button" onClick={() => openEditor("audio")} aria-describedby="home-audio-privacy">
+            <Mic aria-hidden size={17} />{recording ? "继续语音记录" : "使用语音记录"}
           </button>
-          <button className="record-button record-home-text" type="button" onClick={() => openEditor("text")}>
-            <Keyboard aria-hidden size={17} strokeWidth={1.8} />输入文字
-          </button>
+          <p id="home-audio-privacy">{audioPrivacy}</p>
         </div>
-        <p className="record-home-privacy" id="home-audio-privacy">{audioPrivacy}</p>
       </section>
+
       {status && <p role="status" className="record-feedback record-feedback-status record-home-feedback"><Check aria-hidden size={16} />{status}</p>}
 
+      <div className="record-home-rule" />
       <div className="record-home-columns">
         <section className="record-home-recent" aria-labelledby="home-recent-title">
           <div className="record-home-section-heading">
-            <h2 id="home-recent-title">近期记录</h2>
-            <Link href="/history">全部记录<ChevronRight aria-hidden size={15} /></Link>
+            <h2 id="home-recent-title">最近记录</h2>
+            <Link href="/history">查看全部<ArrowRight aria-hidden size={16} /></Link>
           </div>
           <div className="record-home-entries">
             {recentEvents.length ? recentEvents.slice(0, 3).map((event) => (
               <Link className="record-home-entry" href={`/history?event=${encodeURIComponent(event.id)}`} key={event.id}>
-                <div className="record-home-entry-meta">
-                  <span>{recentDate(event.occurredAt)}</span>
+                <span className="record-home-entry-icon" aria-hidden="true">
+                  {event.images?.length ? <ImagePlus size={21} /> : <FileText size={21} />}
+                </span>
+                <span className="record-home-entry-copy">
+                  <strong>{event.title}</strong>
+                  <span className="record-home-entry-meta">{recentDate(event.occurredAt)}{event.durationText ? ` · ${event.durationText}` : event.durationSeconds ? ` · 约 ${Math.max(1, Math.round(event.durationSeconds / 60))} 分钟` : ""}</span>
                   <span className={`record-home-kind record-home-kind-${event.kind}`}>{EVENT_KIND_LABELS[event.kind]}</span>
-                  {event.isSample && <span className="record-home-sample">示例</span>}
-                </div>
-                <div className="record-home-entry-content">
-                  <div className="record-home-entry-title">
-                    <h3>{event.title}</h3>
-                    <ChevronRight aria-hidden size={16} />
-                  </div>
-                  {event.summary && <p>{event.summary}</p>}
-                </div>
+                  {event.isSample && <span className="record-home-sample">预置示例</span>}
+                </span>
+                <ChevronRight className="record-home-entry-chevron" aria-hidden size={19} />
               </Link>
             )) : (
               <div className="record-home-empty">
+                <FileText aria-hidden size={21} />
                 <h3>还没有记录</h3>
                 <p>保存后，最近的记录会显示在这里。</p>
               </div>
@@ -450,10 +459,14 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
         </section>
 
         <aside className="record-home-review" aria-labelledby="home-review-title">
-          <div className="record-home-section-heading"><h2 id="home-review-title">复诊前回顾</h2></div>
-          <div className="record-home-review-card">
-            <p>把一段时间里的情况放在一起看，整理想和医生讨论的内容。</p>
-            <Link href="/chat"><MessageSquareMore aria-hidden size={17} />回顾记录<ChevronRight aria-hidden size={15} /></Link>
+          <div className="record-home-tips">
+            <h2 id="home-review-title"><Lightbulb aria-hidden size={21} />记录小贴士</h2>
+            <ol>
+              <li><span>1</span><div><strong>记录完整的信息</strong><p>记下发作时间、表现、持续时间和恢复情况。</p></div></li>
+              <li><span>2</span><div><strong>复诊前一起回顾</strong><p>查看历史记录，整理想和医生讨论的重点。</p></div></li>
+              <li><span>3</span><div><strong>保存前核对内容</strong><p>整理后的事件可以先检查和补充，再保存。</p></div></li>
+            </ol>
+            <Link className="record-home-review-link" href="/chat">整理复诊重点<ArrowRight aria-hidden size={15} /></Link>
           </div>
         </aside>
       </div>

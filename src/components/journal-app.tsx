@@ -2,7 +2,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Activity, BookOpen, ChevronDown, CirclePlus, HardDrive, MessageCircle, ShieldCheck } from "lucide-react";
+import {
+  Activity,
+  BookOpen,
+  ChartNoAxesColumn,
+  ChevronDown,
+  Clock3,
+  HardDrive,
+  House,
+  Info,
+  MessageCircle,
+  Moon,
+  Settings2,
+  ShieldCheck,
+  Sun,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { EventDraft, EventRecord } from "@/lib/events";
 import { eventStore } from "@/lib/event-store";
@@ -14,15 +28,18 @@ type Screen = "record" | "history" | "chat";
 type EventSource = Pick<EventRecord, "rawText" | "images" | "answers">;
 
 const NAV = [
-  { screen: "record", href: "/", label: "记一笔", icon: CirclePlus },
-  { screen: "history", href: "/history", label: "历史记录", icon: BookOpen },
-  { screen: "chat", href: "/chat", label: "记录回顾", icon: MessageCircle },
+  { screen: "record", href: "/", label: "发作日记", mobileLabel: "记一笔", icon: House },
+  { screen: "history", href: "/history", label: "历史记录", mobileLabel: "历史记录", icon: Clock3 },
+  { screen: "chat", href: "/chat", label: "复诊回顾", mobileLabel: "记录回顾", icon: ChartNoAxesColumn },
 ] as const;
+
+const THEME_KEY = "epilepsy-journal.theme";
 
 export function JournalApp({ screen }: { screen: Screen }) {
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState("");
+  const [theme, setTheme] = useState<"light" | "dark" | null>(null);
   const menu = useRef<HTMLDetailsElement>(null);
   const menuTrigger = useRef<HTMLElement>(null);
   const updates = useRef<BroadcastChannel | null>(null);
@@ -36,6 +53,20 @@ export function JournalApp({ screen }: { screen: Screen }) {
     }
     document.addEventListener("pointerdown", closeOutside);
     return () => document.removeEventListener("pointerdown", closeOutside);
+  }, []);
+
+  useEffect(() => {
+    let savedTheme: string | null = null;
+    try {
+      savedTheme = localStorage.getItem(THEME_KEY);
+    } catch {
+      // Follow the system setting when browser storage is unavailable.
+    }
+    const resolvedTheme = savedTheme === "light" || savedTheme === "dark"
+      ? savedTheme
+      : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = resolvedTheme;
+    setTheme(resolvedTheme);
   }, []);
 
   useEffect(() => {
@@ -82,8 +113,8 @@ export function JournalApp({ screen }: { screen: Screen }) {
     }
   }
 
-  function navigation(isMenu = false) {
-    return NAV.map(({ screen: key, href, label, icon: Icon }) => (
+  function navigation(isMenu = false, mobile = false) {
+    return NAV.map(({ screen: key, href, label, mobileLabel, icon: Icon }) => (
       <Link
         key={key}
         href={href}
@@ -91,13 +122,44 @@ export function JournalApp({ screen }: { screen: Screen }) {
         onClick={isMenu ? () => menu.current?.removeAttribute("open") : undefined}
       >
         <Icon aria-hidden size={16} strokeWidth={1.8} />
-        <span>{label}</span>
+        <span>{mobile ? mobileLabel : label}</span>
       </Link>
     ));
   }
 
+  function toggleTheme() {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = nextTheme;
+    setTheme(nextTheme);
+    try {
+      localStorage.setItem(THEME_KEY, nextTheme);
+    } catch {
+      // The selected theme remains active for this page session.
+    }
+  }
+
+  const ThemeIcon = theme === "dark" ? Moon : Sun;
+
   return (
     <div className={`app-shell app-shell-${screen}`}>
+      <aside className="app-sidebar" aria-label="应用导航">
+        <Link href="/" className="sidebar-wordmark" aria-label="EpilepsyCare 发作日记首页">
+          <Activity className="sidebar-brand-icon" aria-hidden strokeWidth={1.8} />
+          <span>EpilepsyCare</span>
+        </Link>
+        <nav className="sidebar-nav" aria-label="主导航">{navigation()}</nav>
+        <div className="sidebar-storage">
+          <HardDrive aria-hidden size={16} strokeWidth={1.8} />
+          <span><strong>本地保存</strong><small>记录保存在此浏览器</small></span>
+        </div>
+        <div className="sidebar-secondary">
+          <button type="button" onClick={toggleTheme}><Settings2 aria-hidden size={17} />{theme === "dark" ? "浅色外观" : "深色外观"}</button>
+          <details className="sidebar-about">
+            <summary><Info aria-hidden size={17} />关于 EpilepsyCare</summary>
+            <p>记录发作和身体不适，整理信息供复诊时回顾。诊断和治疗请与医生讨论。</p>
+          </details>
+        </div>
+      </aside>
       <header className="app-header">
         <div className="app-header-inner">
           <Link href="/" className="wordmark" aria-label="EpilepsyCare 发作日记首页">
@@ -123,12 +185,17 @@ export function JournalApp({ screen }: { screen: Screen }) {
               </div>
             </div>
           </details>
+          <button className="theme-toggle" type="button" onClick={toggleTheme}
+            aria-label={theme === "dark" ? "切换到浅色外观" : "切换到深色外观"}
+            title={theme === "dark" ? "切换到浅色外观" : "切换到深色外观"}>
+            <ThemeIcon aria-hidden size={19} strokeWidth={1.8} />
+          </button>
         </div>
       </header>
-      <nav className="app-nav app-nav-mobile" aria-label="主导航">{navigation()}</nav>
+      <nav className="app-nav app-nav-mobile" aria-label="主导航">{navigation(false, true)}</nav>
       <main className="app-main">
         {storageError && <p className="form-error" role="alert">{storageError}</p>}
-        {screen === "record" && <RecordScreen onSave={save} recentEvents={events} onOpenHistory={() => router.push("/history")} />}
+        {screen === "record" && <RecordScreen onSave={save} recentEvents={events} ready={ready} onOpenHistory={() => router.push("/history")} />}
         {screen === "history" && <HistoryScreen events={events} ready={ready} />}
         {screen === "chat" && <ChatScreen events={events} ready={ready} />}
       </main>
