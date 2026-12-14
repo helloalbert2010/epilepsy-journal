@@ -99,18 +99,20 @@
   gap: 8px;
 }
 
-.record-home-entry { display: grid; grid-template-columns: 52px minmax(0, 1fr) 18px; min-height: 86px; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); transition: transform 160ms var(--ease-spring), border-color 160ms var(--ease-spring), background-color 160ms var(--ease-spring); }
+.record-home-entry { display: grid; grid-template-columns: 44px minmax(0, 1fr) 18px; min-height: 72px; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); transition: transform 160ms var(--ease-spring), border-color 160ms var(--ease-spring), background-color 160ms var(--ease-spring); }
 .record-home-entry:hover { border-color: var(--border-strong); background: var(--surface-subtle); }
 .record-home-entry:active { transform: scale(.99); }
-.record-home-entry-icon { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 13px; background: var(--surface-subtle); color: var(--muted); }
-.record-home-entry-copy { display: grid; min-width: 0; justify-items: start; gap: 4px; }
+.record-home-entry-icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 12px; background: var(--surface-subtle); color: var(--muted); }
+.record-home-entry-copy { display: grid; min-width: 0; grid-template-columns: max-content max-content; justify-items: start; align-items: center; gap: 3px 7px; }
 .record-home-entry-copy > strong { max-width: 100%; overflow: hidden; color: var(--ink); font-size: .975rem; font-weight: 630; text-overflow: ellipsis; white-space: nowrap; }
 .record-home-entry-meta { color: var(--muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
-.record-home-kind { padding: 2px 8px; border-radius: 999px; font-size: .6875rem; line-height: 1.4; }
+.record-home-entry-copy > strong,
+.record-home-entry-meta { grid-column: 1 / -1; }
+.record-home-kind { padding: 2px 7px; border-radius: 999px; font-size: .6875rem; line-height: 1.4; }
 .record-home-kind { color: var(--kind-seizure-ink); background: var(--kind-seizure-bg); }
 .record-home-kind-suspected_seizure { color: var(--kind-suspected-ink); background: var(--kind-suspected-bg); }
 .record-home-kind-discomfort { color: var(--kind-discomfort-ink); background: var(--kind-discomfort-bg); }
-.record-home-sample { padding: 2px 8px; border-radius: 999px; color: var(--muted); background: var(--surface-subtle); font-size: .6875rem; line-height: 1.4; }
+.record-home-sample { padding: 2px 7px; border-radius: 999px; color: var(--muted); background: var(--surface-subtle); font-size: .6875rem; line-height: 1.4; }
 .record-home-kind-unknown { color: var(--muted); background: var(--surface-subtle); }
 .record-home-entry-chevron { color: var(--muted); }
 
@@ -140,8 +142,8 @@
   .record-home-extra-entry { flex-wrap: wrap; gap: 0 8px; }
   .record-home-extra-entry p { width: 100%; max-width: none; padding-inline: 8px; }
   .record-home-columns { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .record-home-entry { grid-template-columns: 44px minmax(0, 1fr) 16px; min-height: 80px; gap: 10px; padding: 10px; }
-  .record-home-entry-icon { width: 42px; height: 42px; border-radius: 12px; }
+  .record-home-entry { grid-template-columns: 40px minmax(0, 1fr) 16px; min-height: 68px; gap: 9px; padding: 9px; }
+  .record-home-entry-icon { width: 38px; height: 38px; border-radius: 11px; }
   .record-home-entry-copy > strong { font-size: .9rem; }
   .record-home-entry-meta { font-size: .75rem; }
   .record-home-tips { padding: 18px 16px; }

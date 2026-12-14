@@ -396,8 +396,8 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
 
   if (!editing) return (
     <section className="record-home" aria-labelledby="record-title">
-      <header className="record-home-heading" aria-label="EpilepsyCare 发作日记">
-        <h1 id="record-title" tabIndex={-1} ref={landingTitle}>发作日记</h1>
+      <header className="record-home-heading" aria-label="EpilepsyCare 健康随记">
+        <h1 id="record-title" tabIndex={-1} ref={landingTitle}>健康随记</h1>
         <p>记录发作和身体不适，帮助您更好地回顾和整理复诊信息。</p>
       </header>
 
