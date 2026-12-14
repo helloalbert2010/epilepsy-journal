@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, ChevronDown, Clock3, FileText, MessageCircle, Plus, Search } from "lucide-react";
-import { useEffect, useState } from "react";
-import { EVENT_KIND_LABELS, eventKindSchema, type EventRecord } from "@/lib/events";
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, ChevronDown, Clock3, FileText, MessageCircle, Plus, Search } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { EVENT_KIND_LABELS, eventCalendarDay, eventKindSchema, type EventRecord } from "@/lib/events";
 import { eventStore } from "@/lib/event-store";
 
 export function displayDate(date: string | null) {
@@ -12,16 +12,64 @@ export function displayDate(date: string | null) {
 }
 
 const FILTERS = ["all", ...eventKindSchema.options] as const;
+const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
+
+function dayKey(year: number, month: number, day: number) {
+  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function monthLabel(date: Date) {
+  return new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long" }).format(date);
+}
 
 export function HistoryScreen({ events, ready }: { events: EventRecord[]; ready: boolean }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [search, setSearch] = useState("");
+  const [month, setMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [highlight, setHighlight] = useState("");
   const query = search.trim().toLocaleLowerCase();
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const countsByDay = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const event of events) {
+      const day = eventCalendarDay(event.occurredAt, timeZone);
+      if (day) counts.set(day, (counts.get(day) ?? 0) + 1);
+    }
+    return counts;
+  }, [events, timeZone]);
+  const calendarDays = useMemo(() => {
+    const year = month.getFullYear();
+    const monthIndex = month.getMonth();
+    const leadingDays = (new Date(year, monthIndex, 1).getDay() + 6) % 7;
+    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    const cellCount = Math.ceil((leadingDays + daysInMonth) / 7) * 7;
+    return Array.from({ length: cellCount }, (_, index) => {
+      const day = index - leadingDays + 1;
+      return day > 0 && day <= daysInMonth ? day : null;
+    });
+  }, [month]);
   const visible = events.filter((event) => {
     const matches = [event.title, event.summary, event.rawText].filter(Boolean).join(" ").toLocaleLowerCase();
-    return (filter === "all" || event.kind === filter) && (!query || matches.includes(query));
+    const eventDay = eventCalendarDay(event.occurredAt, timeZone);
+    return (filter === "all" || event.kind === filter)
+      && (!query || matches.includes(query))
+      && (!selectedDay || eventDay === selectedDay);
   });
+
+  function changeMonth(offset: number) {
+    setMonth((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
+    setSelectedDay(null);
+  }
+
+  function showCurrentMonth() {
+    const now = new Date();
+    setMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+    setSelectedDay(null);
+  }
 
   useEffect(() => {
     function readCitation() {
@@ -60,6 +108,47 @@ export function HistoryScreen({ events, ready }: { events: EventRecord[]; ready:
 
       {ready && <EventOverview events={events} />}
 
+      <section className="history-calendar" aria-labelledby="history-calendar-heading">
+        <div className="history-calendar-heading">
+          <div>
+            <h2 id="history-calendar-heading">按日期查看</h2>
+            {selectedDay && (
+              <p>{displayDate(selectedDay)} · {countsByDay.get(selectedDay) ?? 0} 条记录</p>
+            )}
+          </div>
+          <div className="history-calendar-controls">
+            <button type="button" onClick={() => changeMonth(-1)} aria-label="上一个月"><ArrowLeft size={17} aria-hidden /></button>
+            <strong aria-live="polite">{monthLabel(month)}</strong>
+            <button type="button" onClick={() => changeMonth(1)} aria-label="下一个月"><ArrowRight size={17} aria-hidden /></button>
+            <button className="history-calendar-today" type="button" onClick={showCurrentMonth}>本月</button>
+          </div>
+        </div>
+        <div className="history-calendar-grid" role="grid" aria-label={`${monthLabel(month)}日历`}>
+          {WEEKDAYS.map((weekday) => <span className="history-calendar-weekday" role="columnheader" key={weekday}>{weekday}</span>)}
+          {calendarDays.map((day, index) => {
+            if (day === null) return <span className="history-calendar-empty" role="gridcell" aria-hidden="true" key={`empty-${index}`} />;
+            const date = dayKey(month.getFullYear(), month.getMonth(), day);
+            const count = countsByDay.get(date) ?? 0;
+            const selected = selectedDay === date;
+            return (
+              <button
+                className={`history-calendar-day${count ? " has-events" : ""}${selected ? " selected" : ""}`}
+                type="button"
+                role="gridcell"
+                aria-pressed={selected}
+                aria-label={`${date}${count ? `，${count} 条记录` : "，没有记录"}`}
+                key={date}
+                onClick={() => setSelectedDay(selected ? null : date)}
+              >
+                <span>{day}</span>
+                {count > 0 && <small>{count}</small>}
+              </button>
+            );
+          })}
+        </div>
+        {selectedDay && <button className="history-calendar-clear" type="button" onClick={() => setSelectedDay(null)}>清除日期筛选</button>}
+      </section>
+
       <div className="history-toolbar">
         <div className="filter-row" role="group" aria-label="按事件类型筛选">
           {FILTERS.map((kind) => (
@@ -79,7 +168,7 @@ export function HistoryScreen({ events, ready }: { events: EventRecord[]; ready:
         <div className="empty-panel">
           <span className="empty-icon"><FileText size={25} aria-hidden /></span>
           <h2>{events.length ? "没有找到符合条件的记录" : "这里还没有记录"}</h2>
-          <p>{events.length ? "可以换个关键词，或选择其他事件类型。" : "准备好时，可以记下那次发作或身体不适。保存后就会出现在这里。"}</p>
+          <p>{events.length ? "可以调整日期、关键词或事件类型筛选。" : "准备好时，可以记下那次发作或身体不适。保存后就会出现在这里。"}</p>
           {!events.length && <Link className="secondary-action" href="/">开始记录 <ArrowUpRight size={15} aria-hidden /></Link>}
         </div>
       )}
