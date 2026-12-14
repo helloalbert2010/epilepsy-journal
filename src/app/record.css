@@ -6,64 +6,122 @@
 
 .record-home {
   width: 100%;
-  max-width: 68rem;
+  max-width: 74rem;
   margin-inline: auto;
-  padding-block: 12px 48px;
+  padding-block: 0 48px;
   color: var(--ink);
 }
 
-.record-home-heading { margin-bottom: 32px; }
+.record-home-heading {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 8px 16px 0;
+  margin-bottom: 10px;
+  text-align: center;
+}
 
 .record-home-kicker {
-  margin-bottom: 12px;
-  color: var(--teal);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--muted);
   font-size: .875rem;
-  font-weight: 650;
-  letter-spacing: .08em;
+  font-weight: 570;
 }
+.record-home-kicker i { color: var(--border-strong); font-style: normal; }
+.record-home-symbol { display: grid; width: 40px; height: 40px; place-items: center; color: var(--accent); }
 
 .record-home-heading h1 {
-  font-size: clamp(2.25rem, 4.2vw, 3rem);
-  font-weight: 680;
-  letter-spacing: -.065em;
-  line-height: 1.08;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  margin-top: 4px;
+  font-size: clamp(2.25rem, 4.1vw, 2.9rem);
+  font-weight: 710;
+  letter-spacing: -.06em;
+  line-height: 1.06;
 }
+.record-home-heading h1 span + span { font-size: .87em; letter-spacing: -.045em; }
 
 .record-home-heading p {
-  margin-top: 14px;
+  margin-top: 10px;
   color: var(--muted);
-  font-size: 1.0625rem;
+  font-size: clamp(.9375rem, 1.4vw, 1.125rem);
   line-height: 1.7;
 }
 
-.record-home-compose {
+.record-home-start {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 16px 32px;
-  padding: 24px 32px;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  width: min(100%, 560px);
+  justify-items: center;
+  gap: 16px;
+  margin: 0 auto 14px;
 }
 
-.record-home-compose-copy h2 { color: var(--ink); font-size: 1.125rem; font-weight: 650; letter-spacing: -.025em; }
-.record-home-compose-copy p { margin-top: 6px; color: var(--muted); font-size: .9375rem; }
-.record-home-actions { display: flex; align-items: center; gap: 10px; }
-.record-home-actions .record-button { min-height: 48px; padding-inline: 18px; border-radius: 14px; }
-.record-home-text { border-color: var(--line); background: var(--surface-subtle); color: var(--ink); }
-.record-home-text:hover { border-color: var(--border-strong); background: var(--surface-blue); }
-.record-home-privacy { grid-column: 1 / -1; margin: -2px 0 0; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.record-home-primary {
+  display: inline-flex;
+  min-width: 238px;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 22px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--action-bg);
+  color: var(--action-ink);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  box-shadow: 0 10px 26px rgb(23 104 212 / 14%);
+  transition: transform 160ms var(--ease-spring), background-color 160ms var(--ease-spring), box-shadow 160ms var(--ease-spring);
+}
+.record-home-primary svg:last-child { margin-left: 4px; }
+.record-home-primary:hover { background: var(--action-hover); }
+.record-home-primary:active { transform: scale(.97); box-shadow: none; }
+.record-home-divider { display: grid; width: min(100%, 430px); grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; color: var(--muted); font-size: .875rem; }
+.record-home-divider::before, .record-home-divider::after { height: 1px; background: var(--line); content: ""; }
+.record-home-secondary { display: grid; width: min(100%, 560px); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.record-home-secondary a {
+  display: flex;
+  min-width: 0;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: .9375rem;
+  font-weight: 570;
+  transition: transform 160ms var(--ease-spring), border-color 160ms var(--ease-spring), background-color 160ms var(--ease-spring);
+}
+.record-home-secondary a svg { flex: none; color: var(--muted); }
+.record-home-secondary a svg:last-child { margin-left: auto; }
+.record-home-secondary a:hover { border-color: var(--border-strong); background: var(--surface-subtle); }
+.record-home-secondary a:active { transform: scale(.98); }
+.record-home-extra-entry { display: flex; min-height: 36px; align-items: center; justify-content: center; gap: 12px; color: var(--muted); }
+.record-home-voice { display: inline-flex; min-height: 40px; align-items: center; gap: 7px; padding: 5px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--accent); font-size: .875rem; font-weight: 570; }
+.record-home-voice:hover { background: var(--accent-soft); }
+.record-home-voice:active { transform: scale(.97); }
+.record-home-extra-entry p { max-width: 290px; font-size: .75rem; line-height: 1.4; }
 
 .record-feedback.record-home-feedback { width: fit-content; margin: 16px 0 0; }
 
+.record-home-rule { height: 1px; margin: 0 0 14px; background: var(--line); }
+
 .record-home-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(14rem, .8fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(17rem, .8fr);
   align-items: start;
-  gap: clamp(28px, 5vw, 64px);
-  margin-top: 48px;
+  gap: clamp(22px, 3vw, 42px);
 }
 
 .record-home-section-heading {
@@ -71,67 +129,113 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 44px;
-  margin-bottom: 12px;
+  min-height: 42px;
+  margin-bottom: 10px;
 }
 
-.record-home-section-heading h2 { color: var(--ink); font-size: 1.1875rem; font-weight: 650; letter-spacing: -.025em; }
-.record-home-section-heading a { display: inline-flex; align-items: center; gap: 3px; min-height: 44px; color: var(--accent); font-size: .875rem; }
+.record-home-section-heading h2 { color: var(--ink); font-size: 1.25rem; font-weight: 680; letter-spacing: -.025em; }
+.record-home-section-heading a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--muted); font-size: .875rem; }
+.record-home-section-heading a:hover { color: var(--accent); }
 
 .record-home-entries {
-  overflow: hidden;
-  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
 }
 
-.record-home-entry { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: start; gap: 24px; padding: 24px 0; }
-.record-home-entry + .record-home-entry { border-top: 1px solid var(--line); }
-.record-home-entry:hover .record-home-entry-title h3 { color: var(--accent); }
-.record-home-entry-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; color: var(--muted); font-size: .8125rem; line-height: 1.45; }
-.record-home-kind, .record-home-sample { align-self: flex-start; font-size: .75rem; line-height: 1.4; }
-.record-home-kind { padding: 2px 8px; border-radius: 6px; }
+.record-home-entry { display: grid; grid-template-columns: 58px minmax(0, 1fr) 18px; min-height: 94px; align-items: center; gap: 14px; padding: 13px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); transition: transform 160ms var(--ease-spring), border-color 160ms var(--ease-spring), background-color 160ms var(--ease-spring); }
+.record-home-entry:hover { border-color: var(--border-strong); background: var(--surface-subtle); }
+.record-home-entry:active { transform: scale(.99); }
+.record-home-entry-icon { display: grid; width: 56px; height: 56px; place-items: center; border-radius: 15px; background: var(--surface-subtle); color: var(--muted); }
+.record-home-entry-copy { display: grid; min-width: 0; justify-items: start; gap: 4px; }
+.record-home-entry-copy > strong { max-width: 100%; overflow: hidden; color: var(--ink); font-size: .975rem; font-weight: 630; text-overflow: ellipsis; white-space: nowrap; }
+.record-home-entry-meta { color: var(--muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.record-home-kind { padding: 2px 8px; border-radius: 999px; font-size: .6875rem; line-height: 1.4; }
 .record-home-kind { color: var(--kind-seizure-ink); background: var(--kind-seizure-bg); }
 .record-home-kind-suspected_seizure { color: var(--kind-suspected-ink); background: var(--kind-suspected-bg); }
 .record-home-kind-discomfort { color: var(--kind-discomfort-ink); background: var(--kind-discomfort-bg); }
-.record-home-sample { color: var(--muted); }
-.record-home-entry-content { min-width: 0; }
-.record-home-entry-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.record-home-entry-title h3 { color: var(--ink); font-size: 1rem; font-weight: 620; line-height: 1.45; transition: color 180ms ease; }
-.record-home-entry-title svg { flex: none; color: var(--muted); }
+.record-home-sample { padding: 2px 8px; border-radius: 999px; color: var(--muted); background: var(--surface-subtle); font-size: .6875rem; line-height: 1.4; }
+.record-home-kind-unknown { color: var(--muted); background: var(--surface-subtle); }
+.record-home-entry-chevron { color: var(--muted); }
 
-.record-home-entry p {
-  display: -webkit-box;
-  overflow: hidden;
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: .875rem;
-  line-height: 1.65;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.record-home-empty { padding: 24px 0; }
+.record-home-empty { display: grid; min-height: 170px; justify-items: center; align-content: center; gap: 8px; padding: 24px; border: 1px dashed var(--line); border-radius: 18px; color: var(--muted); text-align: center; }
+.record-home-empty svg { color: var(--accent); }
 .record-home-empty h3 { color: var(--ink); font-size: .9375rem; font-weight: 620; }
 .record-home-empty p { margin-top: 5px; color: var(--muted); font-size: .875rem; }
 
-.record-home-review-card { padding: 4px 0 0 22px; border-left: 1px solid var(--line); }
-.record-home-review-card p { color: var(--muted); font-size: .9375rem; line-height: 1.7; }
-.record-home-review-card a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 12px; color: var(--accent); font-size: .9375rem; font-weight: 600; }
-.record-home-review-card a svg:last-child { margin-left: 2px; }
-.record-home-review-card a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.record-home-tips { padding: 22px 20px 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface-subtle); }
+.record-home-tips h2 { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 1.05rem; font-weight: 660; }
+.record-home-tips h2 svg { color: var(--muted); }
+.record-home-tips ol { display: grid; gap: 17px; padding: 0; margin: 22px 0 0; list-style: none; }
+.record-home-tips li { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: start; gap: 10px; }
+.record-home-tips li > span { display: grid; width: 27px; height: 27px; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: .8125rem; font-weight: 650; }
+.record-home-tips li strong { color: var(--ink); font-size: .9rem; font-weight: 610; }
+.record-home-tips li p { margin-top: 3px; color: var(--muted); font-size: .8125rem; line-height: 1.55; }
+.record-home-review-link { display: inline-flex; min-height: 40px; align-items: center; gap: 6px; margin: 13px 0 0 38px; color: var(--accent); font-size: .875rem; font-weight: 580; }
+.record-home-review-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.record-home-has-events .record-home-heading {
+  justify-items: start;
+  padding-inline: 0;
+  text-align: left;
+}
+.record-home-has-events .record-home-symbol {
+  position: absolute;
+  top: 22px;
+  right: clamp(24px, 8vw, 112px);
+  width: 160px;
+  height: 110px;
+  opacity: .13;
+  pointer-events: none;
+}
+.record-home-has-events .record-home-symbol svg { width: 148px; height: 100px; stroke-width: 1.35; }
+.record-home-has-events .record-home-heading h1 {
+  justify-items: start;
+  font-size: clamp(2.35rem, 3.7vw, 3.05rem);
+}
+.record-home-has-events .record-home-start {
+  width: 100%;
+  grid-template-columns: auto minmax(0, auto);
+  justify-content: start;
+  justify-items: start;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.record-home-has-events .record-home-primary { min-width: 176px; }
+.record-home-has-events .record-home-divider { display: none; }
+.record-home-has-events .record-home-secondary { width: auto; gap: 12px; }
+.record-home-has-events .record-home-secondary a { min-height: 54px; padding-inline: 17px; border-radius: 999px; }
+.record-home-has-events .record-home-extra-entry { grid-column: 1 / -1; justify-content: flex-start; }
+.record-home-has-events .record-home-extra-entry p { max-width: none; }
 
 @media (max-width: 700px) {
-  .record-home { padding-block: 4px 28px; }
-  .record-home-heading { margin-bottom: 28px; }
-  .record-home-kicker { margin-bottom: 10px; }
-  .record-home-heading h1 { font-size: clamp(2rem, 8vw, 2.5rem); }
-  .record-home-heading p { font-size: .9375rem; }
-  .record-home-compose { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 20px; }
-  .record-home-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .record-home-actions .record-button { min-width: 0; padding-inline: 10px; }
-  .record-home-privacy { grid-column: auto; }
-  .record-home-columns { grid-template-columns: minmax(0, 1fr); gap: 30px; margin-top: 36px; }
-  .record-home-entry { grid-template-columns: 96px minmax(0, 1fr); gap: 16px; }
-  .record-home-review-card { padding: 16px 0 0; border-top: 1px solid var(--line); border-left: 0; }
+  .record-home { padding-block: 0 28px; }
+  .record-home-heading { padding: 12px 0 0; }
+  .record-home-kicker { margin-bottom: 12px; }
+  .record-home-symbol { width: 44px; height: 44px; }
+  .record-home-heading h1 { font-size: clamp(2.1rem, 9.3vw, 3rem); }
+  .record-home-heading p { max-width: 34rem; margin-top: 11px; font-size: .9375rem; }
+  .record-home-start { gap: 13px; margin-bottom: 26px; }
+  .record-home-primary { min-height: 54px; }
+  .record-home-secondary { gap: 9px; }
+  .record-home-secondary a { min-height: 54px; gap: 7px; padding-inline: 9px; font-size: .875rem; }
+  .record-home-secondary a svg:last-child { width: 15px; margin-left: 0; }
+  .record-home-extra-entry { flex-wrap: wrap; gap: 2px 9px; }
+  .record-home-extra-entry p { width: 100%; max-width: none; text-align: center; }
+  .record-home-columns { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .record-home-entry { grid-template-columns: 48px minmax(0, 1fr) 16px; min-height: 82px; gap: 11px; padding: 11px; }
+  .record-home-entry-icon { width: 46px; height: 46px; border-radius: 13px; }
+  .record-home-entry-copy > strong { font-size: .9rem; }
+  .record-home-entry-meta { font-size: .75rem; }
+  .record-home-tips { padding: 18px 16px; }
+  .record-home-has-events .record-home-heading { padding: 12px 0 0; }
+  .record-home-has-events .record-home-symbol { display: none; }
+  .record-home-has-events .record-home-heading h1 { font-size: clamp(2.1rem, 9.3vw, 2.8rem); }
+  .record-home-has-events .record-home-start { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .record-home-has-events .record-home-primary { width: 100%; min-width: 0; }
+  .record-home-has-events .record-home-secondary { width: 100%; gap: 9px; }
+  .record-home-has-events .record-home-secondary a { min-height: 54px; padding-inline: 9px; border-radius: 16px; }
+  .record-home-has-events .record-home-extra-entry { grid-column: 1; justify-content: center; }
 }
 
 .record-home-heading h1:focus,
