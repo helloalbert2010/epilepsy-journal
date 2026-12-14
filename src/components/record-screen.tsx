@@ -1,8 +1,8 @@
 import {
-  Activity, ArrowDownRight, ArrowLeft, ArrowRight, AudioLines, CalendarDays, Check,
+  ArrowDownRight, ArrowLeft, ArrowRight, AudioLines, CalendarDays, Check,
   ChevronRight, ClipboardList, Clock3, ImagePlus, Info,
   FileText, Lightbulb, LoaderCircle, MessageSquareMore, Mic, ShieldCheck,
-  ChartNoAxesColumnIncreasing, PencilLine,
+  PencilLine,
   Square, X,
 } from "lucide-react";
 import Link from "next/link";
@@ -16,7 +16,6 @@ type Attachment = { id: string; file: File; preview: string; text?: string };
 interface RecordScreenProps {
   onSave: (draft: EventDraft, source?: Source, files?: File[]) => Promise<void>;
   recentEvents: EventRecord[];
-  ready: boolean;
   onOpenHistory: () => void;
 }
 
@@ -88,7 +87,7 @@ function recentDate(occurredAt: string | null) {
   return `${Number(month)}月${Number(day)}日${time ? ` ${time}` : ""}`;
 }
 
-export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: RecordScreenProps) {
+export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScreenProps) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
@@ -118,7 +117,6 @@ export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: Rec
   const descriptions = attachments.map((attachment) => attachment.text?.trim() || "").filter(Boolean);
   const pendingPhotos = attachments.some((attachment) => attachment.text === undefined);
   const isRecording = recordingSeconds !== null;
-  const hasRecentEvents = ready && recentEvents.length > 0;
   const locked = !!busy || isRecording;
 
   useEffect(() => {
@@ -397,11 +395,9 @@ export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: Rec
   }
 
   if (!editing) return (
-    <section className={hasRecentEvents ? "record-home record-home-has-events" : "record-home"} aria-labelledby="record-title">
+    <section className="record-home" aria-labelledby="record-title">
       <header className="record-home-heading" aria-label="EpilepsyCare 发作日记">
-        <p className="record-home-kicker"><span>记录</span><i>·</i><span>整理</span><i>·</i><span>回顾</span></p>
-        <span className="record-home-symbol" aria-hidden="true"><Activity size={48} strokeWidth={1.9} /></span>
-        <h1 id="record-title" tabIndex={-1} ref={landingTitle}><span>EpilepsyCare</span><span>发作日记</span></h1>
+        <h1 id="record-title" tabIndex={-1} ref={landingTitle}>发作日记</h1>
         <p>记录发作和身体不适，帮助您更好地回顾和整理复诊信息。</p>
       </header>
 
@@ -412,11 +408,6 @@ export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: Rec
           <span>记录发作</span>
           <ChevronRight aria-hidden size={19} />
         </button>
-        <p className="record-home-divider"><span>或查看</span></p>
-        <nav className="record-home-secondary" aria-label="记录导航">
-          <Link href="/history"><Clock3 aria-hidden size={20} />历史记录<ChevronRight aria-hidden size={18} /></Link>
-          <Link href="/chat"><ChartNoAxesColumnIncreasing aria-hidden size={20} />复诊回顾<ChevronRight aria-hidden size={18} /></Link>
-        </nav>
         <div className="record-home-extra-entry">
           <button className="record-home-voice" type="button" onClick={() => openEditor("audio")} aria-describedby="home-audio-privacy">
             <Mic aria-hidden size={17} />{recording ? "继续语音记录" : "使用语音记录"}

@@ -195,7 +195,7 @@ export function JournalApp({ screen }: { screen: Screen }) {
       <nav className="app-nav app-nav-mobile" aria-label="主导航">{navigation(false, true)}</nav>
       <main className="app-main">
         {storageError && <p className="form-error" role="alert">{storageError}</p>}
-        {screen === "record" && <RecordScreen onSave={save} recentEvents={events} ready={ready} onOpenHistory={() => router.push("/history")} />}
+        {screen === "record" && <RecordScreen onSave={save} recentEvents={events} onOpenHistory={() => router.push("/history")} />}
         {screen === "history" && <HistoryScreen events={events} ready={ready} />}
         {screen === "chat" && <ChatScreen events={events} ready={ready} />}
       </main>
