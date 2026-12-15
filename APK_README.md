@@ -5,7 +5,7 @@
 ## 架构
 
 - `src/`、`package.json` 等保持原项目结构与逻辑不变。
-- `android/` 是新增的打包工程：原生 WebView 壳（WebViewAssetLoader 以 `https://appassets.androiddevtop.cn/` 域提供 `assets/web/` 静态资源，属安全上下文，录音/IndexedDB 逻辑原样可用）。
+- `android/` 是新增的打包工程：原生 WebView 壳（WebViewAssetLoader 以 `https://appassets.androidplatform.net/` 域提供 `assets/web/` 静态资源，属安全上下文，录音/IndexedDB 逻辑原样可用）。
 - 三个模型接口（`/api/analyze`、`/api/chat`、`/api/media`）在 APK 内由 `MainActivity.apiNotConfigured()` 本地应答 503（与 Web 端无密钥时的行为一致），页面按原有错误文案降级——文字记录、手动填写、历史与统计照常使用。
 
 ## 打包（开发者）
@@ -20,7 +20,7 @@
 
 ## 移动端适配说明
 
-- 入口 Activity 加载 `https://appassets.androiddevtop.cn/` 下的本地静态资源；应用内 `fetch("/api/…")` 相对路径被 `shouldInterceptRequest` 拦截并本地应答，业务代码零改动。
+- 入口 Activity 加载 `https://appassets.androidplatform.net/` 下的本地静态资源（该域名是 WebViewAssetLoader 唯一识别的保留域名，不可改成其他地址，否则会落到真实 DNS 解析并报 `net::ERR_NAME_NOT_RESOLVED`）；应用内 `fetch("/api/…")` 相对路径被 `shouldInterceptRequest` 拦截并本地应答，业务代码零改动。
 - 录音功能需要 WebView 端 `getUserMedia`：应用声明 `RECORD_AUDIO` 并在启动时请求权限，WebView 的 `onPermissionRequest` 同步授予。
 - 照片选择沿用 `<input type="file" accept="image/*">`（`onShowFileChooser` 走系统选择器，支持多选），无需存储权限。
 - 深浅色状态栏样式随系统（`values` / `values-night`）。

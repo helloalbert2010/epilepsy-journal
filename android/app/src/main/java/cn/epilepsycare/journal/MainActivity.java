@@ -33,7 +33,8 @@ import java.util.Locale;
  * App shell for the EpilepsyCare journal web app.
  *
  * All pages and static assets are served from assets/web/ through
- * WebViewAssetLoader on https://appassets.androiddevtop.cn/, a secure context,
+ * WebViewAssetLoader on https://appassets.androidplatform.net/ (the one domain
+ * the loader recognises, see WebViewAssetLoader.DEFAULT_DOMAIN), a secure context,
  * so the original recording (getUserMedia) and IndexedDB/localStorage logic
  * works unchanged. The app is fully offline: the three model-backed API routes
  * (/api/analyze, /api/chat, /api/media) are answered locally with the same
@@ -41,7 +42,10 @@ import java.util.Locale;
  */
 public class MainActivity extends AppCompatActivity {
 
-    private static final String ASSETS_HOST = "appassets.androiddevtop.cn";
+    // Must be WebViewAssetLoader.DEFAULT_DOMAIN: the loader silently ignores any
+    // other host, which makes the WebView fall through to a real DNS lookup
+    // (net::ERR_NAME_NOT_RESOLVED).
+    private static final String ASSETS_HOST = WebViewAssetLoader.DEFAULT_DOMAIN;
     private static final String APP_URL = "https://" + ASSETS_HOST + "/";
     private static final int MIC_PERMISSION_REQUEST = 4201;
     private static final int FILE_CHOOSER_REQUEST = 4301;
@@ -164,6 +168,10 @@ public class MainActivity extends AppCompatActivity {
             if (key.contains("..")) {
                 return notFound();
             }
+            // The build output lives in next/ (AAPT drops directories starting
+            // with "_"), but the bundler runtime falls back to "/_next/" for
+            // lazily loaded chunks. Accept both spellings.
+            if (key.startsWith("_next/")) key = key.substring(1);
             String last = key.substring(key.lastIndexOf('/') + 1);
             if (!last.contains(".")) key = key + ".html";
             try {
