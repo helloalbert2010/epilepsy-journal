@@ -16,6 +16,8 @@ type Attachment = { id: string; file: File; preview: string; text?: string };
 interface RecordScreenProps {
   onSave: (draft: EventDraft, source?: Source, files?: File[]) => Promise<void>;
   recentEvents: EventRecord[];
+  ready: boolean;
+  storageUnavailable: boolean;
   onOpenHistory: () => void;
 }
 
@@ -87,7 +89,7 @@ function recentDate(occurredAt: string | null) {
   return `${Number(month)}月${Number(day)}日${time ? ` ${time}` : ""}`;
 }
 
-export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScreenProps) {
+export function RecordScreen({ onSave, recentEvents, ready, storageUnavailable, onOpenHistory }: RecordScreenProps) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
@@ -108,6 +110,7 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
   const previews = useRef(new Set<string>());
   const mounted = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const homeFileInput = useRef<HTMLInputElement>(null);
   const review = useRef<HTMLElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const landingTitle = useRef<HTMLHeadingElement>(null);
@@ -145,11 +148,13 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
 
   function openEditor(mode: "audio" | "text") {
     setEditing(true);
+    setStatus("");
     window.requestAnimationFrame(() => {
-      if (mode === "text") textarea.current?.focus();
-      else editorTitle.current?.focus();
+      if (draft) review.current?.focus();
+      else if (mode === "audio") editorTitle.current?.focus();
+      else textarea.current?.focus();
     });
-    if (mode === "audio" && !recording) void startRecording();
+    if (mode === "audio" && !draft && !recording) void startRecording();
   }
 
   function showHome() {
@@ -284,7 +289,13 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
       previews.current.add(preview);
       next.push({ id: crypto.randomUUID(), file, preview });
     }
-    setAttachments([...attachments, ...next]);
+    if (next.length) {
+      setAttachments([...attachments, ...next]);
+      if (!editing) {
+        setEditing(true);
+        window.requestAnimationFrame(() => editorTitle.current?.focus());
+      }
+    }
   }
 
   function removePhoto(attachment: Attachment) {
@@ -417,76 +428,121 @@ export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScre
     }
   }
 
-  if (!editing) return (
-    <section className="record-home" aria-labelledby="record-title">
-      <header className="record-home-heading" aria-label="EpilepsyCare 我的健康轨迹">
-        <h1 id="record-title" tabIndex={-1} ref={landingTitle}>我的健康轨迹</h1>
-        <p>记录发作和身体不适，帮助您更好地回顾和整理复诊信息。</p>
-      </header>
+  if (!editing) {
+    const hasUnfinishedRecord = !!(draft || text.trim() || attachments.length || recording);
+    const personalEvents = recentEvents.filter((event) => !event.isSample);
+    const showingExamples = ready && !storageUnavailable && !personalEvents.length && recentEvents.length > 0;
+    const entries = (showingExamples ? recentEvents : personalEvents).slice(0, 3);
 
-      <p className="record-emergency-note">如发作持续超过 5 分钟、连续发作且尚未恢复、呼吸困难或严重受伤，请立即拨打 120。</p>
+    return (
+      <section className="record-home" aria-labelledby="record-title">
+        <header className="record-home-heading">
+          <h1 id="record-title" tabIndex={-1} ref={landingTitle}>我的健康轨迹</h1>
+          <p>记下发作和身体不适，复诊时可以随时回看。</p>
+        </header>
 
-      <section className="record-home-start" aria-labelledby="new-entry-title">
-        <h2 id="new-entry-title" className="record-visually-hidden">开始记录</h2>
-        <button className="record-home-primary" type="button" onClick={() => openEditor("text")}>
-          <PencilLine aria-hidden size={20} strokeWidth={1.9} />
-          <span>记录发作</span>
-          <ChevronRight aria-hidden size={19} />
-        </button>
-        <div className="record-home-extra-entry">
-          <button className="record-home-voice" type="button" onClick={() => openEditor("audio")} aria-describedby="home-audio-privacy">
-            <Mic aria-hidden size={17} />{recording ? "继续语音记录" : "使用语音记录"}
-          </button>
-          <p id="home-audio-privacy">{audioPrivacy}</p>
-        </div>
-        <details className="record-home-guide">
-          <summary>记录时间、表现和恢复情况<ChevronDown aria-hidden size={15} /></summary>
-          <div className="record-home-guide-content">
-            <p>记下发作前后的状态、持续时间、用药或受伤情况。保存前可以核对和补充。</p>
-            <Link href="/chat">复诊前整理记录<ArrowRight aria-hidden size={14} /></Link>
+        {status && <p role="status" className="record-feedback record-feedback-status record-home-feedback"><Check aria-hidden size={16} />{status}</p>}
+        {error && <p role="alert" className="record-feedback record-feedback-error record-home-feedback"><Info aria-hidden size={16} />{error}</p>}
+
+        <div className="record-workspace-grid">
+          <div className="record-workspace-main">
+            <section className="record-current-task" aria-labelledby="current-task-heading">
+              <h2 id="current-task-heading">{hasUnfinishedRecord ? "继续上次记录" : "记下这次发生的事"}</h2>
+              <p>{draft ? "上次的内容还在，核对后即可保存。"
+                : hasUnfinishedRecord ? "接着补充这条尚未保存的记录。"
+                : "写下发生的时间、经过和恢复情况。"}</p>
+              <button className="record-home-primary" type="button" onClick={() => openEditor("text")}>
+                <PencilLine aria-hidden size={19} strokeWidth={1.9} />
+                {hasUnfinishedRecord ? "继续记录" : "开始记录"}
+              </button>
+            </section>
+
+            <section className="record-home-recent" aria-labelledby="home-recent-title">
+              <div className="record-home-section-heading">
+                <h2 id="home-recent-title">最近记录</h2>
+                <Link href="/history">全部记录<ArrowRight aria-hidden size={16} /></Link>
+              </div>
+              {showingExamples && <p className="record-home-example-note">还没有个人记录。</p>}
+              {ready && !storageUnavailable && entries.length > 0 ? (
+                <ul className="record-home-entries">
+                  {entries.map((event) => (
+                    <li key={event.id}>
+                      <Link className="record-home-entry" href={`/history?event=${encodeURIComponent(event.id)}`}>
+                        <span className="record-home-entry-copy">
+                          <strong>{event.title}</strong>
+                          <span className="record-home-entry-meta">{[
+                            EVENT_KIND_LABELS[event.kind],
+                            event.durationText || (event.durationSeconds != null ? `${event.durationSeconds} 秒` : ""),
+                            event.isSample ? "预置示例" : "已保存",
+                            event.aiAssisted ? "AI 辅助整理" : "",
+                          ].filter(Boolean).join(" · ")}</span>
+                        </span>
+                        {event.occurredAt
+                          ? <time className="record-home-entry-date" dateTime={event.occurredAt}>{recentDate(event.occurredAt)}</time>
+                          : <span className="record-home-entry-date">时间未记录</span>}
+                        <ChevronRight aria-hidden size={17} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="record-home-empty" role="status">
+                  {storageUnavailable ? "暂时无法显示最近记录。" : ready ? "保存后的记录会显示在这里。" : "正在读取本地记录…"}
+                </p>
+              )}
+            </section>
+
+            <section className="record-home-create" aria-labelledby="create-heading">
+              <h2 id="create-heading">其他记录方式</h2>
+              <div className="record-home-create-actions">
+                <button className="record-home-secondary" type="button" onClick={() => openEditor("audio")}
+                  disabled={!!draft} aria-describedby="home-audio-privacy">
+                  <Mic aria-hidden size={17} />{recording ? "继续语音记录" : "语音记录"}
+                </button>
+                <button className="record-home-secondary" type="button" onClick={() => homeFileInput.current?.click()}
+                  disabled={!!draft || attachments.length >= maxPhotos}>
+                  <ImagePlus aria-hidden size={17} />添加照片
+                </button>
+                <input type="file" ref={homeFileInput} accept={photoTypes.join(",")} multiple onChange={addPhotos} hidden />
+              </div>
+              <p className="record-home-option-note" id="home-audio-privacy">{draft
+                ? "继续核对记录，或返回描述后补充语音和照片。"
+                : audioPrivacy}</p>
+              {!draft && attachments.length >= maxPhotos && <p className="record-home-option-note">这条记录已添加 {maxPhotos} 张照片。</p>}
+            </section>
           </div>
-        </details>
-      </section>
 
-      {status && <p role="status" className="record-feedback record-feedback-status record-home-feedback"><Check aria-hidden size={16} />{status}</p>}
-
-      <section className="record-home-recent" aria-labelledby="home-recent-title">
-        <div className="record-home-section-heading">
-          <h2 id="home-recent-title">最近记录</h2>
-          <Link href="/history">查看全部<ArrowRight aria-hidden size={16} /></Link>
-        </div>
-        <div className="record-home-entries">
-          {recentEvents.length ? recentEvents.slice(0, 3).map((event) => (
-            <Link className="record-home-entry" href={`/history?event=${encodeURIComponent(event.id)}`} key={event.id}>
-              <span className="record-home-entry-copy">
-                <span className="record-home-entry-title">
-                  <strong>{event.title}</strong>
-                  <span className={`record-home-kind record-home-kind-${event.kind}`}>{EVENT_KIND_LABELS[event.kind]}</span>
-                  <span className="record-home-record-status">{event.isSample ? "预置示例" : "已保存"}</span>
-                  {event.aiAssisted && <span className="record-home-record-status">AI 辅助整理</span>}
-                </span>
-                <span className="record-home-entry-meta">
-                  {recentDate(event.occurredAt)}
-                  {event.durationText ? ` · ${event.durationText}` : event.durationSeconds ? ` · 约 ${Math.max(1, Math.round(event.durationSeconds / 60))} 分钟` : ""}
-                </span>
-              </span>
-              <ChevronRight className="record-home-entry-chevron" aria-hidden size={17} />
+          <aside className="record-home-tools" aria-label="辅助工具">
+            <h2>辅助工具</h2>
+            <Link href="/history#history-calendar-heading" className="record-home-tool-link">
+              <CalendarDays aria-hidden size={18} />
+              <span><strong>记录日历</strong><small>按日期浏览经历</small></span>
+              <ChevronRight aria-hidden size={17} />
             </Link>
-          )) : (
-            <div className="record-home-empty">
-              <h3>还没有记录</h3>
-              <p>保存后，最近的记录会显示在这里。</p>
-            </div>
-          )}
+            <Link href="/chat" className="record-home-tool-link">
+              <MessageSquareMore aria-hidden size={18} />
+              <span><strong>复诊回顾</strong><small>整理近期记录与问题</small></span>
+              <ChevronRight aria-hidden size={17} />
+            </Link>
+            <details className="record-home-guide">
+              <summary>记录小贴士<ChevronDown aria-hidden size={16} /></summary>
+              <p>记下发作前后的状态、持续时间、用药或受伤情况。保存前可以核对和补充。</p>
+            </details>
+            <section className="record-home-emergency" aria-labelledby="home-emergency-title">
+              <h3 id="home-emergency-title">紧急情况</h3>
+              <p>如发作持续超过 5 分钟、连续发作且尚未恢复、呼吸困难或严重受伤，请立即拨打 120。</p>
+            </section>
+            <Link href="/privacy" className="record-home-privacy">隐私与数据处理说明<ArrowRight aria-hidden size={16} /></Link>
+          </aside>
         </div>
       </section>
-    </section>
-  );
+    );
+  }
 
   return (
     <section className="record-page" aria-labelledby="record-title">
       <header className="record-page-heading">
-        <button className="record-link record-back" type="button" onClick={showHome} disabled={locked || !!draft}>
+        <button className="record-link record-back" type="button" onClick={showHome} disabled={locked}>
           <ArrowLeft aria-hidden size={16} />返回主页
         </button>
         <h1 id="record-title" tabIndex={-1} ref={editorTitle}>记下这次发生的事</h1>
