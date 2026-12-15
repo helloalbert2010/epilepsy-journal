@@ -6,3 +6,15 @@ node_modules/
 next-env.d.ts
 *.tsbuildinfo
 *.log
+out/
+# Android build outputs
+android/app/build/
+android/.gradle/
+android/build/
+android/local.properties
+release/
+android/keystore/
+release/*.png
+release/*.xml
+release/*.apk
+android/keystore/*.keystore
