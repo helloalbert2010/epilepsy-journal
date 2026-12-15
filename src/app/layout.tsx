@@ -7,7 +7,7 @@ import "./privacy.css";
 import { AiConsentProvider } from "@/components/ai-consent";
 
 export const metadata: Metadata = {
-  title: "EpilepsyCare · 健康随记",
+  title: "我的健康轨迹 · EpilepsyCare",
   description: "记录癫痫发作与身体不适，整理复诊时需要的信息。",
   robots: { index: false, follow: false },
 };

@@ -24,7 +24,7 @@ export function guardApiRequest(request: Request, route: string, limit: number, 
 
   const origin = request.headers.get("origin");
   if (!origin || origin !== new URL(request.url).origin) {
-    return Response.json({ error: "请求来源无效，请从健康随记页面重试。" }, { status: 403 });
+    return Response.json({ error: "请求来源无效，请从我的健康轨迹页面重试。" }, { status: 403 });
   }
 
   const now = Date.now();

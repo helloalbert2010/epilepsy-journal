@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function PrivacyPage() {
   return (
     <main className="privacy-page">
-      <Link className="privacy-back" href="/">返回健康随记</Link>
+      <Link className="privacy-back" href="/">返回我的健康轨迹</Link>
       <h1>隐私与数据处理说明</h1>
       <p className="privacy-updated">原型说明 · 2026 年 12 月 14 日更新</p>
 

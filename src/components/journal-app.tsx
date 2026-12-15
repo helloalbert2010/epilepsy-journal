@@ -30,7 +30,7 @@ type Screen = "record" | "history" | "chat";
 type EventSource = Pick<EventRecord, "rawText" | "images" | "answers" | "aiAssisted">;
 
 const NAV = [
-  { screen: "record", href: "/", label: "健康随记", mobileLabel: "记一笔", icon: House },
+  { screen: "record", href: "/", label: "我的健康轨迹", mobileLabel: "记一笔", icon: House },
   { screen: "history", href: "/history", label: "历史记录", mobileLabel: "历史记录", icon: Clock3 },
   { screen: "chat", href: "/chat", label: "复诊回顾", mobileLabel: "记录回顾", icon: ChartNoAxesColumn },
 ] as const;
@@ -164,7 +164,7 @@ export function JournalApp({ screen }: { screen: Screen }) {
   return (
     <div className={`app-shell app-shell-${screen}`}>
       <aside className="app-sidebar" aria-label="应用导航">
-        <Link href="/" className="sidebar-wordmark" aria-label="EpilepsyCare 健康随记首页">
+        <Link href="/" className="sidebar-wordmark" aria-label="EpilepsyCare 我的健康轨迹首页">
           <Activity className="sidebar-brand-icon" aria-hidden strokeWidth={1.8} />
           <span>EpilepsyCare</span>
         </Link>
@@ -185,7 +185,7 @@ export function JournalApp({ screen }: { screen: Screen }) {
       </aside>
       <header className="app-header">
         <div className="app-header-inner">
-          <Link href="/" className="wordmark" aria-label="EpilepsyCare 健康随记首页">
+          <Link href="/" className="wordmark" aria-label="EpilepsyCare 我的健康轨迹首页">
             <Activity className="brand-icon" aria-hidden strokeWidth={1.9} />
             <span>EpilepsyCare</span>
           </Link>

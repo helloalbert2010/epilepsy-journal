@@ -466,7 +466,7 @@ export async function POST(request: Request) {
       return Response.json(reply(plan.boundary ? boundaries[plan.boundary] : limitText), { headers });
     }
     if (plan.mode === "out_of_scope") {
-      return Response.json(reply("可以问我健康随记的趋势、症状表现、用药记录或复诊要点。"), { headers });
+      return Response.json(reply("可以问我健康轨迹中的趋势、症状表现、用药记录或复诊要点。"), { headers });
     }
     const localClock = new Intl.DateTimeFormat("en-GB", {
       timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
