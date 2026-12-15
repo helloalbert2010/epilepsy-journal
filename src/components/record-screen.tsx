@@ -1,8 +1,7 @@
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, AudioLines, CalendarDays, Check,
   ChevronDown, ChevronRight, ClipboardList, Clock3, ImagePlus, Info,
-  FileText, LoaderCircle, MessageSquareMore, Mic, ShieldCheck,
-  PencilLine,
+  FileText, LoaderCircle, MessageSquareMore, Mic, ShieldCheck, PencilLine,
   Square, X,
 } from "lucide-react";
 import Link from "next/link";
@@ -24,7 +23,7 @@ const maxPhotos = 4;
 const maxFileSize = 4_000_000;
 const maxText = 8_000;
 const recordingLimitSeconds = 29;
-const audioPrivacy = "录音结束后会发送给智谱，自动转成文字。";
+const audioPrivacy = "录音结束后会自动转成文字。";
 const photoTypes = ["image/jpeg", "image/png", "image/webp"];
 const detailFields = [
   ["before", "发作前"], ["during", "发作经过"], ["after", "发作后"],
