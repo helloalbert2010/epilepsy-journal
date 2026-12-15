@@ -17,4 +17,8 @@ android/keystore/
 release/*.png
 release/*.xml
 release/*.apk
+# Scratch/verification artifacts never belong in the repo; the shipped build
+# lives in dist/ and is tracked on purpose.
+dist/*.png
+dist/*.xml
 android/keystore/*.keystore

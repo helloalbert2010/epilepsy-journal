@@ -2,6 +2,16 @@
 
 本项目在原 Next.js 16 + React 19 应用（https://github.com/helloalbert2010/epilepsy-journal）基础上，补充了 `android/` 打包工程，用于产出可安装在安卓手机上的 APK。APK 完全离线运行，不访问任何外部服务。
 
+## 预编译安装包
+
+`dist/epilepsy-journal.apk` 是与当前代码一致的正式签名安装包，可直接安装（Android 7.0 及以上）。
+
+| 版本 | 对应代码提交 | SHA-256 |
+| --- | --- | --- |
+| 0.1.0 (versionCode 1) | `7be222e` | `2e03dd60f70b9df4f4ec55785d91008d6407cfa618f591dceb23f44755467290` |
+
+安装包由 `android/keystore/` 中的密钥签名，该密钥不入库。每次改动页面代码或壳工程后，请按下方“打包（开发者）”重新构建，并同步更新 `dist/epilepsy-journal.apk` 和上表。
+
 ## 架构
 
 - `src/`、`package.json` 等保持原项目结构与逻辑不变。
