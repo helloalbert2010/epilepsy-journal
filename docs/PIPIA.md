@@ -1,7 +1,7 @@
 # Personal Information Protection Impact Assessment
 
-**Status:** Engineering draft for project-owner review  
-**Assessment date:** 2026-12-14  
+**Status:** Engineering draft for project-owner review
+**Assessment date:** 2026-12-14
 **Scope:** Current browser-based EpilepsyCare prototype and its AI-assisted features
 
 This document records the current technical data flow and unresolved release decisions. It is not a legal opinion or a completed assessment by the responsible personal-information processor. The product owner must identify the responsible legal entity and review applicable law before collecting real patient information.
