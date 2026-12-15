@@ -342,7 +342,7 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
             )}
           </div>
           <p className="chat-privacy">
-            对话保存在此浏览器。需要 AI 分析时，DeepSeek 会处理问题和相关记录。诊断和治疗请与医生讨论。
+            对话保存在此浏览器。诊断和治疗请与医生讨论。
           </p>
         </form>
       </div>
