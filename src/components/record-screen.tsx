@@ -1,7 +1,7 @@
 import {
   Activity, ArrowDownRight, ArrowLeft, ArrowRight, AudioLines, CalendarDays, Check,
   ChevronRight, ClipboardList, Clock3, ImagePlus, Info,
-  FileText, Lightbulb, LoaderCircle, MessageSquareMore, Mic, ShieldCheck,
+  FileText, Lightbulb, LoaderCircle, MessageSquareMore, Mic,
   ChartNoAxesColumnIncreasing, PencilLine,
   Square, X,
 } from "lucide-react";
@@ -24,7 +24,7 @@ const maxPhotos = 4;
 const maxFileSize = 4_000_000;
 const maxText = 8_000;
 const recordingLimitSeconds = 29;
-const audioPrivacy = "录音结束后会发送给智谱，自动转成文字。";
+const audioPrivacy = "录音结束后会自动转成文字。";
 const photoTypes = ["image/jpeg", "image/png", "image/webp"];
 const detailFields = [
   ["before", "发作前"], ["during", "发作经过"], ["after", "发作后"],
@@ -642,7 +642,6 @@ export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: Rec
 
           {error && <p role="alert" className="record-feedback record-feedback-error"><Info size={16} />{error}</p>}
           {status && <p role="status" className="record-feedback record-feedback-status"><Check size={16} />{status}</p>}
-          <p className="record-privacy"><ShieldCheck size={16} />识别图片时，图片会发给智谱。整理记录时，描述会发给 DeepSeek。</p>
         </div>
 
         <aside className="record-sidebar" aria-label="记事提示与近期事件">
