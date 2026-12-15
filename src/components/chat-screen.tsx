@@ -16,14 +16,14 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { EventRecord } from "@/lib/events";
+import { useAiConsent } from "@/components/ai-consent";
+import { ACTIVE_CHAT_SESSION_KEY, CHAT_STORAGE_PREFIX } from "@/lib/browser-data";
 
 type Message = { role: "user" | "assistant"; content: string; sourceIds?: string[] };
 type Conversation = { id: string; updatedAt: number; messages: Message[] };
 type PendingQuestion = { id: string; content: string };
 type ChatDraft = { text: string; error?: string };
 
-const CHAT_KEY = "epilepsy-journal.chat.";
-const ACTIVE_CHAT_KEY = "epilepsy-journal.active-chat";
 const EMPTY_MESSAGES: Message[] = [];
 
 const EXAMPLES = [
@@ -81,18 +81,19 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
   const historyToggle = useRef<HTMLButtonElement>(null);
   const historyClose = useRef<HTMLButtonElement>(null);
   const controller = useRef<AbortController | null>(null);
+  const { requestConsent } = useAiConsent();
 
   useEffect(() => {
     try {
       const history = [];
       for (let index = 0; index < localStorage.length; index++) {
         const key = localStorage.key(index);
-        if (!key?.startsWith(CHAT_KEY)) continue;
+        if (!key?.startsWith(CHAT_STORAGE_PREFIX)) continue;
         const conversation = readConversation(localStorage.getItem(key));
         if (conversation) history.push(conversation);
       }
       setConversations(history.sort((a, b) => b.updatedAt - a.updatedAt));
-      const selected = sessionStorage.getItem(ACTIVE_CHAT_KEY);
+      const selected = sessionStorage.getItem(ACTIVE_CHAT_SESSION_KEY);
       if (selected && history.some(({ id }) => id === selected)) setActiveId(selected);
     } catch {
       setHistoryError("暂时无法读取此浏览器的对话历史。");
@@ -101,8 +102,8 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
     function syncHistory(event: StorageEvent) {
       if (event.storageArea !== localStorage) return;
       if (event.key === null) setConversations([]);
-      else if (event.key.startsWith(CHAT_KEY)) {
-        const id = event.key.slice(CHAT_KEY.length);
+      else if (event.key.startsWith(CHAT_STORAGE_PREFIX)) {
+        const id = event.key.slice(CHAT_STORAGE_PREFIX.length);
         setConversations((current) => replaceConversation(current, id, readConversation(event.newValue)));
       }
     }
@@ -128,7 +129,7 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
   useEffect(() => {
     if (!active) return;
     try {
-      sessionStorage.setItem(ACTIVE_CHAT_KEY, active.id);
+      sessionStorage.setItem(ACTIVE_CHAT_SESSION_KEY, active.id);
     } catch {
       // The conversation itself is saved independently.
     }
@@ -150,7 +151,7 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
   function switchConversation(id: string) {
     if (!id) {
       try {
-        sessionStorage.removeItem(ACTIVE_CHAT_KEY);
+        sessionStorage.removeItem(ACTIVE_CHAT_SESSION_KEY);
       } catch {
         // The new conversation can still be started.
       }
@@ -166,6 +167,10 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
   async function send() {
     const question = draft?.text.trim();
     if (!question || controller.current || !ready) return;
+    if (!(await requestConsent())) {
+      updateDraft(activeId, question, "AI 复诊回顾会将问题和相关记录发送给 DeepSeek。未授权时，对话不会发送。");
+      return;
+    }
 
     const id = activeId || crypto.randomUUID();
     const next: Message[] = [...messages, { role: "user", content: question }];
@@ -197,12 +202,12 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
         messages: [...next, { role: "assistant", content: result.text, sourceIds: result.sourceIds }],
       };
       try {
-        const stored = readConversation(localStorage.getItem(CHAT_KEY + id));
+        const stored = readConversation(localStorage.getItem(CHAT_STORAGE_PREFIX + id));
         if (stored && stored.updatedAt !== active?.updatedAt) {
           conversation.id = crypto.randomUUID();
           setActiveId((current) => current === id ? conversation.id : current);
         }
-        localStorage.setItem(CHAT_KEY + conversation.id, JSON.stringify(conversation));
+        localStorage.setItem(CHAT_STORAGE_PREFIX + conversation.id, JSON.stringify(conversation));
         setHistoryError("");
       } catch {
         setHistoryError("此对话暂时无法保存，刷新页面后可能无法找回。");
@@ -278,7 +283,7 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
                 <div key={index} className={"chat-message chat-" + message.role}>
                   {message.role === "assistant" && <AssistantMark state="answered" />}
                   <div className="chat-bubble">
-                    <span className="chat-author">{message.role === "assistant" ? "记录助手" : "您"}</span>
+                    <span className="chat-author">{message.role === "assistant" ? "AI 记录助手" : "您"}</span>
                     <div className="chat-content">{message.content}</div>
                     {!!message.sourceIds?.length && (
                       <div className="chat-sources" aria-label="引用的事件记录">

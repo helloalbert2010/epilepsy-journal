@@ -55,6 +55,7 @@ export const eventRecordSchema = eventDraftSchema.extend({
   id: z.string().trim().min(1).max(160),
   createdAt: z.string().datetime({ offset: true }),
   isSample: z.boolean().optional(),
+  aiAssisted: z.boolean().optional(),
   rawText: z.string().max(12000).optional(),
   images: imageDescriptionsSchema.optional(),
   answers: z.array(answerSchema).max(12).optional(),

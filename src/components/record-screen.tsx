@@ -1,22 +1,21 @@
 import {
-  Activity, ArrowDownRight, ArrowLeft, ArrowRight, AudioLines, CalendarDays, Check,
-  ChevronRight, ClipboardList, Clock3, ImagePlus, Info,
-  FileText, Lightbulb, LoaderCircle, MessageSquareMore, Mic,
-  ChartNoAxesColumnIncreasing, PencilLine,
+  ArrowDownRight, ArrowLeft, ArrowRight, AudioLines, CalendarDays, Check,
+  ChevronDown, ChevronRight, ClipboardList, Clock3, ImagePlus, Info,
+  FileText, LoaderCircle, MessageSquareMore, Mic, ShieldCheck, PencilLine,
   Square, X,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useAiConsent } from "@/components/ai-consent";
 import { EVENT_KIND_LABELS, type EventDraft, type EventRecord } from "@/lib/events";
 
 type Answer = { question: string; answer: string };
-type Source = Pick<EventRecord, "rawText" | "images" | "answers">;
+type Source = Pick<EventRecord, "rawText" | "images" | "answers" | "aiAssisted">;
 type Attachment = { id: string; file: File; preview: string; text?: string };
 
 interface RecordScreenProps {
   onSave: (draft: EventDraft, source?: Source, files?: File[]) => Promise<void>;
   recentEvents: EventRecord[];
-  ready: boolean;
   onOpenHistory: () => void;
 }
 
@@ -88,7 +87,7 @@ function recentDate(occurredAt: string | null) {
   return `${Number(month)}月${Number(day)}日${time ? ` ${time}` : ""}`;
 }
 
-export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: RecordScreenProps) {
+export function RecordScreen({ onSave, recentEvents, onOpenHistory }: RecordScreenProps) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
@@ -101,6 +100,7 @@ export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: Rec
   const [busy, setBusy] = useState<"record" | "audio" | "image" | "analyze" | "save" | null>(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [aiAssisted, setAiAssisted] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
   const editedFields = useRef(new Set<keyof EventDraft>());
   const stream = useRef<MediaStream | null>(null);
@@ -114,11 +114,11 @@ export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: Rec
   const editorTitle = useRef<HTMLHeadingElement>(null);
   const audioUrl = useRef<string | null>(null);
   const audioRequest = useRef<AbortController | null>(null);
+  const { requestConsent } = useAiConsent();
 
   const descriptions = attachments.map((attachment) => attachment.text?.trim() || "").filter(Boolean);
   const pendingPhotos = attachments.some((attachment) => attachment.text === undefined);
   const isRecording = recordingSeconds !== null;
-  const hasRecentEvents = ready && recentEvents.length > 0;
   const locked = !!busy || isRecording;
 
   useEffect(() => {
@@ -172,6 +172,10 @@ export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: Rec
     setStatus("");
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
       setError("当前浏览器无法启用麦克风。请用支持录音的浏览器访问 HTTPS 或本地地址，也可以直接输入文字。");
+      return;
+    }
+    if (!(await requestConsent())) {
+      setStatus("语音转写需先同意将录音发送给智谱。你仍可直接输入文字。");
       return;
     }
     setBusy("record");
@@ -234,6 +238,10 @@ export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: Rec
 
   async function transcribe(blob: Blob) {
     if (audioRequest.current) return;
+    if (!(await requestConsent())) {
+      setError("录音已保留在当前浏览器，未发送给智谱。你可以重新授权后转写，或直接输入文字。");
+      return;
+    }
     const request = new AbortController();
     audioRequest.current = request;
     setBusy("audio");
@@ -244,6 +252,7 @@ export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: Rec
       const combined = [text.trim(), transcript.trim()].filter(Boolean).join("\n");
       if (combined.length > maxText) throw new Error("合并后超出文字上限，请先缩短当前描述，再试一次。");
       setText(combined);
+      setAiAssisted(true);
       clearRecording();
       setStatus("语音已转成文字，可以在描述里修改。");
     } catch (caught) {
@@ -285,6 +294,10 @@ export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: Rec
   }
 
   async function describePhotos() {
+    if (!(await requestConsent())) {
+      setStatus("图片会发送给智谱识别。你可以继续手动描述图片内容。");
+      return;
+    }
     setBusy("image");
     setError("");
     setStatus("");
@@ -300,6 +313,7 @@ export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: Rec
       if (failure?.status === "rejected") {
         setError(failure.reason instanceof Error ? failure.reason.message : "有图片未能识别，可以重试或移除。");
       } else {
+        setAiAssisted(true);
         setStatus("图片已转换为文字描述。");
       }
     } finally {
@@ -308,6 +322,10 @@ export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: Rec
   }
 
   async function analyze(nextAnswers: Answer[] = []) {
+    if (!(await requestConsent())) {
+      setStatus("AI 整理需先同意向 DeepSeek 发送相关文字。你仍可手动填写并保存。");
+      return;
+    }
     setBusy("analyze");
     setError("");
     setStatus("");
@@ -331,6 +349,7 @@ export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: Rec
       setQuestions(result.questions);
       setAnswers(nextAnswers);
       setFollowups({});
+      setAiAssisted(true);
       moveToReview();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "整理未完成，请重试。");
@@ -376,8 +395,10 @@ export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: Rec
         rawText: text.trim() || undefined,
         images: descriptions.length ? descriptions : undefined,
         answers: answers.length || submittedAnswers.length ? [...answers, ...submittedAnswers] : undefined,
+        aiAssisted,
       }, attachments.map(({ file }) => file));
       setDraft(null);
+      setAiAssisted(false);
       editedFields.current.clear();
       setQuestions([]);
       setAnswers([]);
@@ -397,13 +418,13 @@ export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: Rec
   }
 
   if (!editing) return (
-    <section className={hasRecentEvents ? "record-home record-home-has-events" : "record-home"} aria-labelledby="record-title">
-      <header className="record-home-heading" aria-label="EpilepsyCare 发作日记">
-        <p className="record-home-kicker"><span>记录</span><i>·</i><span>整理</span><i>·</i><span>回顾</span></p>
-        <span className="record-home-symbol" aria-hidden="true"><Activity size={48} strokeWidth={1.9} /></span>
-        <h1 id="record-title" tabIndex={-1} ref={landingTitle}><span>EpilepsyCare</span><span>发作日记</span></h1>
+    <section className="record-home" aria-labelledby="record-title">
+      <header className="record-home-heading" aria-label="EpilepsyCare 我的健康轨迹">
+        <h1 id="record-title" tabIndex={-1} ref={landingTitle}>我的健康轨迹</h1>
         <p>记录发作和身体不适，帮助您更好地回顾和整理复诊信息。</p>
       </header>
+
+      <p className="record-emergency-note">如发作持续超过 5 分钟、连续发作且尚未恢复、呼吸困难或严重受伤，请立即拨打 120。</p>
 
       <section className="record-home-start" aria-labelledby="new-entry-title">
         <h2 id="new-entry-title" className="record-visually-hidden">开始记录</h2>
@@ -412,64 +433,53 @@ export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: Rec
           <span>记录发作</span>
           <ChevronRight aria-hidden size={19} />
         </button>
-        <p className="record-home-divider"><span>或查看</span></p>
-        <nav className="record-home-secondary" aria-label="记录导航">
-          <Link href="/history"><Clock3 aria-hidden size={20} />历史记录<ChevronRight aria-hidden size={18} /></Link>
-          <Link href="/chat"><ChartNoAxesColumnIncreasing aria-hidden size={20} />复诊回顾<ChevronRight aria-hidden size={18} /></Link>
-        </nav>
         <div className="record-home-extra-entry">
           <button className="record-home-voice" type="button" onClick={() => openEditor("audio")} aria-describedby="home-audio-privacy">
             <Mic aria-hidden size={17} />{recording ? "继续语音记录" : "使用语音记录"}
           </button>
           <p id="home-audio-privacy">{audioPrivacy}</p>
         </div>
+        <details className="record-home-guide">
+          <summary>记录时间、表现和恢复情况<ChevronDown aria-hidden size={15} /></summary>
+          <div className="record-home-guide-content">
+            <p>记下发作前后的状态、持续时间、用药或受伤情况。保存前可以核对和补充。</p>
+            <Link href="/chat">复诊前整理记录<ArrowRight aria-hidden size={14} /></Link>
+          </div>
+        </details>
       </section>
 
       {status && <p role="status" className="record-feedback record-feedback-status record-home-feedback"><Check aria-hidden size={16} />{status}</p>}
 
-      <div className="record-home-rule" />
-      <div className="record-home-columns">
-        <section className="record-home-recent" aria-labelledby="home-recent-title">
-          <div className="record-home-section-heading">
-            <h2 id="home-recent-title">最近记录</h2>
-            <Link href="/history">查看全部<ArrowRight aria-hidden size={16} /></Link>
-          </div>
-          <div className="record-home-entries">
-            {recentEvents.length ? recentEvents.slice(0, 3).map((event) => (
-              <Link className="record-home-entry" href={`/history?event=${encodeURIComponent(event.id)}`} key={event.id}>
-                <span className="record-home-entry-icon" aria-hidden="true">
-                  {event.images?.length ? <ImagePlus size={21} /> : <FileText size={21} />}
-                </span>
-                <span className="record-home-entry-copy">
+      <section className="record-home-recent" aria-labelledby="home-recent-title">
+        <div className="record-home-section-heading">
+          <h2 id="home-recent-title">最近记录</h2>
+          <Link href="/history">查看全部<ArrowRight aria-hidden size={16} /></Link>
+        </div>
+        <div className="record-home-entries">
+          {recentEvents.length ? recentEvents.slice(0, 3).map((event) => (
+            <Link className="record-home-entry" href={`/history?event=${encodeURIComponent(event.id)}`} key={event.id}>
+              <span className="record-home-entry-copy">
+                <span className="record-home-entry-title">
                   <strong>{event.title}</strong>
-                  <span className="record-home-entry-meta">{recentDate(event.occurredAt)}{event.durationText ? ` · ${event.durationText}` : event.durationSeconds ? ` · 约 ${Math.max(1, Math.round(event.durationSeconds / 60))} 分钟` : ""}</span>
                   <span className={`record-home-kind record-home-kind-${event.kind}`}>{EVENT_KIND_LABELS[event.kind]}</span>
-                  {event.isSample && <span className="record-home-sample">预置示例</span>}
+                  <span className="record-home-record-status">{event.isSample ? "预置示例" : "已保存"}</span>
+                  {event.aiAssisted && <span className="record-home-record-status">AI 辅助整理</span>}
                 </span>
-                <ChevronRight className="record-home-entry-chevron" aria-hidden size={19} />
-              </Link>
-            )) : (
-              <div className="record-home-empty">
-                <FileText aria-hidden size={21} />
-                <h3>还没有记录</h3>
-                <p>保存后，最近的记录会显示在这里。</p>
-              </div>
-            )}
-          </div>
-        </section>
-
-        <aside className="record-home-review" aria-labelledby="home-review-title">
-          <div className="record-home-tips">
-            <h2 id="home-review-title"><Lightbulb aria-hidden size={21} />记录小贴士</h2>
-            <ol>
-              <li><span>1</span><div><strong>记录完整的信息</strong><p>记下发作时间、表现、持续时间和恢复情况。</p></div></li>
-              <li><span>2</span><div><strong>复诊前一起回顾</strong><p>查看历史记录，整理想和医生讨论的重点。</p></div></li>
-              <li><span>3</span><div><strong>保存前核对内容</strong><p>整理后的事件可以先检查和补充，再保存。</p></div></li>
-            </ol>
-            <Link className="record-home-review-link" href="/chat">整理复诊重点<ArrowRight aria-hidden size={15} /></Link>
-          </div>
-        </aside>
-      </div>
+                <span className="record-home-entry-meta">
+                  {recentDate(event.occurredAt)}
+                  {event.durationText ? ` · ${event.durationText}` : event.durationSeconds ? ` · 约 ${Math.max(1, Math.round(event.durationSeconds / 60))} 分钟` : ""}
+                </span>
+              </span>
+              <ChevronRight className="record-home-entry-chevron" aria-hidden size={17} />
+            </Link>
+          )) : (
+            <div className="record-home-empty">
+              <h3>还没有记录</h3>
+              <p>保存后，最近的记录会显示在这里。</p>
+            </div>
+          )}
+        </div>
+      </section>
     </section>
   );
 
@@ -642,6 +652,8 @@ export function RecordScreen({ onSave, recentEvents, ready, onOpenHistory }: Rec
 
           {error && <p role="alert" className="record-feedback record-feedback-error"><Info size={16} />{error}</p>}
           {status && <p role="status" className="record-feedback record-feedback-status"><Check size={16} />{status}</p>}
+          <p className="record-privacy"><ShieldCheck size={16} />图片识别会将图片发送给智谱，AI 整理会将相关文字发送给 DeepSeek。</p>
+          {aiAssisted && <p className="record-ai-note">AI 辅助草稿，请核对后再保存。</p>}
         </div>
 
         <aside className="record-sidebar" aria-label="记事提示与近期事件">

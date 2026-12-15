@@ -9,6 +9,7 @@ import {
   timeZoneOrDefault,
 } from "@/lib/events";
 import { deepseek, ProviderError } from "@/lib/providers";
+import { guardApiRequest } from "@/lib/api-guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 240;
@@ -425,6 +426,8 @@ async function analysisHistory(
 }
 
 export async function POST(request: Request) {
+  const blocked = guardApiRequest(request, "chat", 20);
+  if (blocked) return blocked;
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "请确认问题和事件记录的格式。" }, { status: 400 });
 
@@ -463,7 +466,7 @@ export async function POST(request: Request) {
       return Response.json(reply(plan.boundary ? boundaries[plan.boundary] : limitText), { headers });
     }
     if (plan.mode === "out_of_scope") {
-      return Response.json(reply("可以问我发作日记的趋势、症状表现、用药记录或复诊要点。"), { headers });
+      return Response.json(reply("可以问我健康轨迹中的趋势、症状表现、用药记录或复诊要点。"), { headers });
     }
     const localClock = new Intl.DateTimeFormat("en-GB", {
       timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",

@@ -59,4 +59,45 @@ export const eventStore = {
       db.close();
     }
   },
+  async delete(id: string) {
+    const db = await openDatabase();
+    try {
+      const transaction = db.transaction([EVENTS, ATTACHMENTS], "readwrite");
+      const completed = new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
+      });
+      transaction.objectStore(EVENTS).delete(id);
+      transaction.objectStore(ATTACHMENTS).delete(id);
+      await completed;
+    } finally {
+      db.close();
+    }
+  },
+  async deleteUserRecords() {
+    const db = await openDatabase();
+    try {
+      const transaction = db.transaction([EVENTS, ATTACHMENTS], "readwrite");
+      const completed = new Promise<number>((resolve, reject) => {
+        transaction.oncomplete = () => resolve(deleted);
+        transaction.onabort = () => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
+      });
+      let deleted = 0;
+      const request = transaction.objectStore(EVENTS).getAll();
+      request.onsuccess = () => {
+        for (const event of request.result as EventRecord[]) {
+          if (event.isSample) continue;
+          transaction.objectStore(EVENTS).delete(event.id);
+          transaction.objectStore(ATTACHMENTS).delete(event.id);
+          deleted += 1;
+        }
+      };
+      request.onerror = () => transaction.abort();
+      return await completed;
+    } finally {
+      db.close();
+    }
+  },
 };

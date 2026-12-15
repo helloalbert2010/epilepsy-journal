@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, ChevronDown, Clock3, FileText, MessageCircle, Plus, Search } from "lucide-react";
-import { useEffect, useState } from "react";
-import { EVENT_KIND_LABELS, eventKindSchema, type EventRecord } from "@/lib/events";
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, ChevronDown, Clock3, Download, FileText, MessageCircle, Plus, Search, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { EVENT_KIND_LABELS, eventCalendarDay, eventKindSchema, type EventRecord } from "@/lib/events";
 import { eventStore } from "@/lib/event-store";
+import { CHAT_STORAGE_PREFIX } from "@/lib/browser-data";
 
 export function displayDate(date: string | null) {
   if (!date) return "发生时间未记录";
@@ -12,16 +13,137 @@ export function displayDate(date: string | null) {
 }
 
 const FILTERS = ["all", ...eventKindSchema.options] as const;
+const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
 
-export function HistoryScreen({ events, ready }: { events: EventRecord[]; ready: boolean }) {
+function dayKey(year: number, month: number, day: number) {
+  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function monthLabel(date: Date) {
+  return new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long" }).format(date);
+}
+
+interface HistoryScreenProps {
+  events: EventRecord[];
+  ready: boolean;
+  onDelete: (id: string) => Promise<void>;
+  onDeleteUserRecords: () => Promise<void>;
+}
+
+function fileDataUrl(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("无法读取附件"));
+    reader.onerror = () => reject(reader.error ?? new Error("无法读取附件"));
+    reader.readAsDataURL(file);
+  });
+}
+
+export function HistoryScreen({ events, ready, onDelete, onDeleteUserRecords }: HistoryScreenProps) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [search, setSearch] = useState("");
+  const [month, setMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [highlight, setHighlight] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const userEvents = events.filter((event) => !event.isSample);
   const query = search.trim().toLocaleLowerCase();
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const countsByDay = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const event of events) {
+      const day = eventCalendarDay(event.occurredAt, timeZone);
+      if (day) counts.set(day, (counts.get(day) ?? 0) + 1);
+    }
+    return counts;
+  }, [events, timeZone]);
+  const calendarDays = useMemo(() => {
+    const year = month.getFullYear();
+    const monthIndex = month.getMonth();
+    const leadingDays = (new Date(year, monthIndex, 1).getDay() + 6) % 7;
+    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    const cellCount = Math.ceil((leadingDays + daysInMonth) / 7) * 7;
+    return Array.from({ length: cellCount }, (_, index) => {
+      const day = index - leadingDays + 1;
+      return day > 0 && day <= daysInMonth ? day : null;
+    });
+  }, [month]);
   const visible = events.filter((event) => {
     const matches = [event.title, event.summary, event.rawText].filter(Boolean).join(" ").toLocaleLowerCase();
-    return (filter === "all" || event.kind === filter) && (!query || matches.includes(query));
+    const eventDay = eventCalendarDay(event.occurredAt, timeZone);
+    return (filter === "all" || event.kind === filter)
+      && (!query || matches.includes(query))
+      && (!selectedDay || eventDay === selectedDay);
   });
+
+  function changeMonth(offset: number) {
+    setMonth((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
+    setSelectedDay(null);
+  }
+
+  function showCurrentMonth() {
+    const now = new Date();
+    setMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+    setSelectedDay(null);
+  }
+
+  async function exportRecords() {
+    if (!userEvents.length || exporting) return;
+    setExporting(true);
+    setActionError("");
+    try {
+      const records = await Promise.all(userEvents.map(async (event) => ({
+        ...event,
+        attachments: await Promise.all((await eventStore.photos(event.id)).map(async (file) => ({
+          name: file.name,
+          type: file.type,
+          dataUrl: await fileDataUrl(file),
+        }))),
+      })));
+      const conversations: { key: string; data: string | null }[] = [];
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (key?.startsWith(CHAT_STORAGE_PREFIX)) conversations.push({ key, data: localStorage.getItem(key) });
+      }
+      const blob = new Blob([JSON.stringify({ format: "EpilepsyCare export v1", exportedAt: new Date().toISOString(), records, conversations }, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `health-notes-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setActionError("导出未完成，请检查浏览器是否允许读取本地附件后重试。");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function removeRecord(event: EventRecord) {
+    if (event.isSample || !window.confirm("删除这条保存在此浏览器的记录及其图片附件？此操作无法撤销。")) return;
+    setActionError("");
+    try {
+      await onDelete(event.id);
+    } catch {
+      setActionError("记录未能删除，请重试。");
+    }
+  }
+
+  async function removeAllUserRecords() {
+    if (!userEvents.length || !window.confirm(`删除此浏览器中的 ${userEvents.length} 条本人记录、图片附件和 AI 对话？预置示例会保留，此操作无法撤销。`)) return;
+    setActionError("");
+    try {
+      await onDeleteUserRecords();
+    } catch {
+      setActionError("记录未能全部删除，请重试。");
+    }
+  }
 
   useEffect(() => {
     function readCitation() {
@@ -53,12 +175,62 @@ export function HistoryScreen({ events, ready }: { events: EventRecord[]; ready:
           <p>回看记下的发作和身体不适，复诊时也方便翻看。</p>
         </div>
         <div className="history-actions">
+          <button className="secondary-action" type="button" onClick={exportRecords} disabled={!userEvents.length || exporting}>
+            <Download size={15} aria-hidden />{exporting ? "正在导出…" : "导出本人记录"}
+          </button>
+          <button className="history-delete-all" type="button" onClick={removeAllUserRecords} disabled={!userEvents.length}>
+            删除本人记录
+          </button>
           <Link className="secondary-action" href="/chat"><MessageCircle size={15} aria-hidden />记录回顾</Link>
           <Link className="primary-action" href="/"><Plus size={16} aria-hidden />记一笔</Link>
         </div>
       </header>
 
+      <p className="history-data-rights">记录、图片附件和 AI 对话保存在此浏览器。导出文件包含本人记录、图片原件和对话，请妥善保管；预置示例不会导出或删除。</p>
+      {actionError && <p className="history-action-error" role="alert">{actionError}</p>}
+
       {ready && <EventOverview events={events} />}
+
+      <section className="history-calendar" aria-labelledby="history-calendar-heading">
+        <div className="history-calendar-heading">
+          <div>
+            <h2 id="history-calendar-heading">按日期查看</h2>
+            {selectedDay && (
+              <p>{displayDate(selectedDay)} · {countsByDay.get(selectedDay) ?? 0} 条记录</p>
+            )}
+          </div>
+          <div className="history-calendar-controls">
+            <button type="button" onClick={() => changeMonth(-1)} aria-label="上一个月"><ArrowLeft size={17} aria-hidden /></button>
+            <strong aria-live="polite">{monthLabel(month)}</strong>
+            <button type="button" onClick={() => changeMonth(1)} aria-label="下一个月"><ArrowRight size={17} aria-hidden /></button>
+            <button className="history-calendar-today" type="button" onClick={showCurrentMonth}>本月</button>
+          </div>
+        </div>
+        <div className="history-calendar-grid" role="grid" aria-label={`${monthLabel(month)}日历`}>
+          {WEEKDAYS.map((weekday) => <span className="history-calendar-weekday" role="columnheader" key={weekday}>{weekday}</span>)}
+          {calendarDays.map((day, index) => {
+            if (day === null) return <span className="history-calendar-empty" role="gridcell" aria-hidden="true" key={`empty-${index}`} />;
+            const date = dayKey(month.getFullYear(), month.getMonth(), day);
+            const count = countsByDay.get(date) ?? 0;
+            const selected = selectedDay === date;
+            return (
+              <button
+                className={`history-calendar-day${count ? " has-events" : ""}${selected ? " selected" : ""}`}
+                type="button"
+                role="gridcell"
+                aria-pressed={selected}
+                aria-label={`${date}${count ? `，${count} 条记录` : "，没有记录"}`}
+                key={date}
+                onClick={() => setSelectedDay(selected ? null : date)}
+              >
+                <span>{day}</span>
+                {count > 0 && <small>{count}</small>}
+              </button>
+            );
+          })}
+        </div>
+        {selectedDay && <button className="history-calendar-clear" type="button" onClick={() => setSelectedDay(null)}>清除日期筛选</button>}
+      </section>
 
       <div className="history-toolbar">
         <div className="filter-row" role="group" aria-label="按事件类型筛选">
@@ -73,13 +245,13 @@ export function HistoryScreen({ events, ready }: { events: EventRecord[]; ready:
 
       {!ready ? <p className="loading-state" role="status">正在读取记录…</p> : visible.length ? (
         <div className="event-grid">
-          {visible.map((event) => <EventCard key={event.id} event={event} highlighted={event.id === highlight} />)}
+          {visible.map((event) => <EventCard key={event.id} event={event} highlighted={event.id === highlight} onDelete={() => void removeRecord(event)} />)}
         </div>
       ) : (
         <div className="empty-panel">
           <span className="empty-icon"><FileText size={25} aria-hidden /></span>
           <h2>{events.length ? "没有找到符合条件的记录" : "这里还没有记录"}</h2>
-          <p>{events.length ? "可以换个关键词，或选择其他事件类型。" : "准备好时，可以记下那次发作或身体不适。保存后就会出现在这里。"}</p>
+          <p>{events.length ? "可以调整日期、关键词或事件类型筛选。" : "准备好时，可以记下那次发作或身体不适。保存后就会出现在这里。"}</p>
           {!events.length && <Link className="secondary-action" href="/">开始记录 <ArrowUpRight size={15} aria-hidden /></Link>}
         </div>
       )}
@@ -131,7 +303,7 @@ function EventOverview({ events }: { events: EventRecord[] }) {
   );
 }
 
-function EventCard({ event, highlighted }: { event: EventRecord; highlighted: boolean }) {
+function EventCard({ event, highlighted, onDelete }: { event: EventRecord; highlighted: boolean; onDelete: () => void }) {
   const [expanded, setExpanded] = useState(highlighted);
   const [photos, setPhotos] = useState<{ url: string; name: string }[]>([]);
   const [photoError, setPhotoError] = useState(false);
@@ -168,8 +340,13 @@ function EventCard({ event, highlighted }: { event: EventRecord; highlighted: bo
         <div className="event-badges">
           <span className={`kind-badge kind-${event.kind}`}>{EVENT_KIND_LABELS[event.kind]}</span>
           {event.isSample && <span className="event-sample">预置示例</span>}
+          {!event.isSample && <span className="event-sample">本人记录</span>}
+          {event.aiAssisted && <span className="event-ai-assisted">AI 辅助整理</span>}
         </div>
-        <span className="event-date"><CalendarDays size={14} aria-hidden /> {displayDate(event.occurredAt)}</span>
+        <div className="event-date-actions">
+          <span className="event-date"><CalendarDays size={14} aria-hidden /> {displayDate(event.occurredAt)}</span>
+          {!event.isSample && <button className="event-delete" type="button" onClick={onDelete} aria-label={`删除记录：${event.title}`}><Trash2 size={15} aria-hidden />删除</button>}
+        </div>
       </div>
       <h2>{event.title}</h2>
       <p className="event-summary">{event.summary}</p>

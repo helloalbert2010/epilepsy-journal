@@ -1,63 +1,59 @@
-# 发作日记
+# 我的健康轨迹
 
-患者可以用文字、录音和图片记录发作或身体不适。核对后保存到事件记录，复诊时可用同一浏览器打开卡片或通过 AI 助手查询历史。
+患者可以用文字、录音和图片记录发作或身体不适。核对后保存到事件记录，复诊时可用同一浏览器打开记录或回顾历史。
 
-## 本地运行（无需任何 API 密钥）
+## 本地运行
 
-1. 安装 Node.js（建议 20+；仓库以 24.x 开发，engines 字段仅作提示）。
-2. 执行 `npm install`。
-3. 直接执行 `npm run dev`，访问 [本地站点](http://localhost:3000)。录音需要浏览器麦克风权限（localhost 天生满足安全上下文）。
-4. 生产模式：`npm run build` 后 `npm run start`，同样无需密钥。
+1. 安装 Node.js 24。
+2. 执行 `npm ci`。
+3. 如需启用模型功能，参照 `.env.example` 在 `.env.local` 中填写 `GLM_API_KEY` 和 `DEEPSEEK_API_KEY`。
+4. 执行 `npm run dev`，访问 [本地站点](http://localhost:3000)。录音需要浏览器麦克风权限，支持 localhost 和 HTTPS。
 
-本地/无密钥时的功能表现（均为既有代码路径，非新增功能）：
+执行 `npm run build` 检查生产构建，`npm run start` 启动生产服务。未配置模型密钥时，文字记录、手动填写、保存、历史记录与统计仍可用；语音转写、图片识别、AI 整理和模型问答会提示服务未配置。
 
-- 文字记录、手动填写、核对保存、历史记录（含预置示例数据）、统计概览、对话历史管理全部可用，数据保存在当前浏览器的 IndexedDB/localStorage。
-- 录音转文字、图片描述、AI 整理与问答需要模型服务；未配置密钥时接口返回 503，提示“〈服务名〉 尚未配置，请检查服务端环境变量。”，页面上会显示对应的错误文案，不影响保存与查看。
-- 聊天的统计类回答（次数、频率、时长、记录检索等）由服务端本地计算，不依赖模型也能正常返回。
+## AI 与数据存储
 
-## 可选：接入模型服务（本地 .env.local）
-
-参照 `.env.example` 在 `.env.local` 中填写 `GLM_API_KEY` 和 `DEEPSEEK_API_KEY` 即可启用相应功能；不填写则按上文降级运行。
-
-- GLM-5.4 描述图片。结束录音后，GLM-ASR-2512 自动转写并把文字填入事件描述。DeepSeek V4 Flash 整理、追问及理解历史查询。
-- 事件和图片原件保存在当前浏览器的 IndexedDB，会话历史也存于当前浏览器。配置密钥后，录音、图片、事件描述和提问会发送到所配置的模型服务进行处理；未配置时这些内容不会离开设备。
-- 日记预置一年的虚构示例记录，示例与新记录一并显示。历史页概览按已保存记录计算总数、各类数量与日期范围。
-- 历史频率使用记录的事件日期、类别和时间范围计算。疑似发作和日期未知的事件在对应统计中单列或提示。聊天提供原始事件链接。患者与医生可在患者的浏览器里一起查看和提问。
+- GLM-5.4 描述图片，GLM-ASR-2512 转写录音，DeepSeek V4 Flash 整理记录、追问及理解历史查询。
+- 事件和图片原件保存在当前浏览器的 IndexedDB，会话历史保存在当前浏览器。首次使用 AI 前会说明数据类型和服务商并请求授权；相关文字、录音或图片经应用服务器发送到模型服务。服务商的数据处理、保留期限和地区以其条款为准。
+- 历史页支持导出本人记录、图片原件和 AI 对话，也支持删除单条记录或全部本人记录及对话。导出文件包含健康信息，请妥善保管。
+- API 校验同源、请求大小并实施进程内频率限制。进程内限流不会跨 Vercel Serverless 实例共享，正式运营前仍需配置共享额度或平台级防滥用控制。
+- 日记预置一年的虚构示例记录，示例与本人新记录区分显示。历史概览和频率统计按记录数据计算。
+- `/privacy` 提供原型阶段的数据处理说明，具体运营主体、服务商处理地区和保留期限仍需项目方核实。
 
 ## 安卓 APK
 
 ### 直接安装
 
-仓库提供与当前代码一致的正式签名安装包：`dist/epilepsy-journal.apk`（Android 7.0 及以上）。版本、对应的代码提交和 SHA-256 见 [APK_README.md](APK_README.md)。
+仓库提供 Android 安装包 `dist/epilepsy-journal.apk`（Android 7.0 及以上）。版本、对应代码提交和 SHA-256 见 [APK_README.md](APK_README.md)。
 
-APK 完全离线运行，页面与静态资源打包在安装包内，不访问任何外部服务。文字记录、手动填写、核对保存、历史记录和统计可直接使用；录音、图片识别和 AI 整理需要模型服务，在 APK 内不可用，页面会给出相应提示。
+APK 页面与静态资源打包在安装包内，不访问外部服务。文字记录、手动填写、核对保存、历史记录和统计可用；录音、图片识别和 AI 整理需要模型服务，在 APK 中不可用，页面会给出提示。
 
 ### 本地构建
 
 `android/` 为 WebView 壳工程，页面与静态资源由 `scripts/export-static.mjs` 导出到 APK 内。
 
-构建步骤（需要 JDK 17 与 Android SDK platform 34 / build-tools 34）：
+构建需要 JDK 17 与 Android SDK platform 34 / build-tools 34：
 
 1. `NEXT_PUBLIC_STATIC_EXPORT=1 npm run build`（Windows PowerShell：`$env:NEXT_PUBLIC_STATIC_EXPORT="1"; npm run build`）
 2. `node scripts/export-static.mjs`
 3. `cd android && ./gradlew assembleRelease`
-4. 产物：`android/app/build/outputs/apk/release/app-release.apk`，复制为 `dist/epilepsy-journal.apk` 并更新 `APK_README.md` 中的版本、提交和校验值，使仓库中的安装包与代码保持一致。
+4. 产物位于 `android/app/build/outputs/apk/release/app-release.apk`。复制为 `dist/epilepsy-journal.apk`，并更新 `APK_README.md` 中的版本、提交和校验值。
 
-> 注意：`android/local.properties`（SDK 路径）与签名密钥不入库，按 `APK_README.md` 自行生成。
+`android/local.properties`（SDK 路径）与签名密钥不入库，按 `APK_README.md` 配置。
 
 ## Vercel
 
-Vercel 项目 `epilepsy-journal` 从仓库根目录构建，`vercel.json` 指定 Next.js 框架。GitHub 仓库连接到该项目，生产分支为 `main`。在 Vercel 的 Environment Variables 中配置 `GLM_API_KEY` 和 `DEEPSEEK_API_KEY`，有需要时可覆写 `.env.example` 里的模型名。 [正式站](https://epilepsy-journal.vercel.app)
+Vercel 项目 `epilepsy-journal` 从仓库根目录构建，`vercel.json` 指定 Next.js 框架，生产分支为 `main`。在 Vercel Environment Variables 中配置 `GLM_API_KEY` 和 `DEEPSEEK_API_KEY`，需要时可覆写 `.env.example` 中的模型名。[正式站](https://epilepsy-journal.vercel.app)
 
 ## 协作开发与发布
 
-1. 克隆本仓库，从最新的 `main` 创建自己的开发分支。Codex 使用 `codex/` 作为分支前缀。
-2. 提交前运行 `npm run build`，并在浏览器检查涉及的页面或操作。提交更改、推送分支，在 GitHub 开 Pull Request。
-3. 审阅完成后合并到 `main`。Vercel 自动创建 Production 部署。
-4. 等待这次合并对应的 Production 部署显示 `Ready`，确认正式域名指向该次部署，并打开受影响的页面验证。遇到部署失败或域名仍指向旧版时，检查 Vercel 构建日志和发布状态，修复后再次验证。交付时附上 GitHub PR 或提交、正式站链接和验证结果。
+1. 克隆本仓库，从最新的 `main` 创建开发分支。Codex 使用 `codex/` 作为分支前缀。
+2. 提交前运行 `npm run build`，并在浏览器检查涉及的页面或操作。提交更改、推送分支并创建 Pull Request。
+3. Pull Request 审阅并合并到 `main` 后，Vercel 会创建 Production 部署。
+4. 确认对应部署显示 `Ready`，并打开正式域名验证受影响页面。交付时附上 PR 或提交、正式站链接和验证结果。
 
-API 密钥存放于本地 `.env.local` 或 Vercel 的环境变量。协作开发和演示使用项目中的虚构数据。
+API 密钥存放于本地 `.env.local` 或 Vercel 环境变量。协作开发和演示请使用项目中的虚构数据。
 
 ## Supabase 预留
 
-`supabase/migrations` 提供事件表、私人图片存储、患者授权读者和行级访问控制。浏览器原型通过 `src/lib/event-store.ts` 存取事件及附件。接入时可在这一层替换存储，同时为历史问答添加经过授权的服务端事件查询。上线云端同步需要一个 Supabase 项目、登录流程和授权界面。
+`supabase/migrations` 提供事件表、私人图片存储、患者授权读者和行级访问控制。当前浏览器原型通过 `src/lib/event-store.ts` 存取事件及附件，尚未接入 Supabase 云端同步。后续接入需要 Supabase 项目、登录流程和授权界面。

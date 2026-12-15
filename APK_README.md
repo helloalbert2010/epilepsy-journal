@@ -1,4 +1,4 @@
-# 发作日记（安卓 APK 版）
+# 我的健康轨迹（安卓 APK 版）
 
 本项目在原 Next.js 16 + React 19 应用（https://github.com/helloalbert2010/epilepsy-journal）基础上，补充了 `android/` 打包工程，用于产出可安装在安卓手机上的 APK。APK 完全离线运行，不访问任何外部服务。
 

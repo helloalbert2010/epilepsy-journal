@@ -1,4 +1,5 @@
 import { describeImage, ProviderError, transcribeAudio } from "@/lib/providers";
+import { guardApiRequest } from "@/lib/api-guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -30,6 +31,8 @@ function mediaError(error: string, status: number) {
 }
 
 export async function POST(request: Request) {
+  const blocked = guardApiRequest(request, "media", 8, 60_000, maxUploadSize + 16_384);
+  if (blocked) return blocked;
   if (Number(request.headers.get("content-length")) > maxUploadSize + 16_384) {
     return mediaError("单个文件最大为 4 MB。", 413);
   }
