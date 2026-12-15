@@ -28,7 +28,12 @@ cpSync(join(build, "static"), join(assetsWeb, "next", "static"), { recursive: tr
 function exportPage(page) {
   const source = join(nextOut, page === "." ? "index.html" : `${page}.html`);
   if (!existsSync(source)) throw new Error(`Missing prerendered page: ${page}`);
-  const html = readFileSync(source, "utf8").replaceAll("/_next/", "next/");
+  // Keep the URLs exactly as Next.js emitted them ("/_next/static/...").
+  // The Turbopack runtime derives each chunk's registry key from the script
+  // src and only strips the "/_next/" prefix; rewriting it to a relative
+  // "next/" path leaves every dependency unmatched, so the app never boots.
+  // MainActivity maps "/_next/" requests onto the next/ directory instead.
+  const html = readFileSync(source, "utf8");
   writeFileSync(join(assetsWeb, page === "." ? "index.html" : `${page}.html`), html);
 }
 

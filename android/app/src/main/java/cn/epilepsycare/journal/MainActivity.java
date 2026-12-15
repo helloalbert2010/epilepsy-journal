@@ -2,6 +2,7 @@ package cn.epilepsycare.journal;
 
 import android.Manifest;
 import android.content.ActivityNotFoundException;
+import android.content.pm.ApplicationInfo;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -59,6 +60,11 @@ public class MainActivity extends AppCompatActivity {
 
         webView = new WebView(this);
         setContentView(webView);
+        // Debug builds only: lets chrome://inspect (or adb + DevTools protocol)
+        // read console errors and evaluate JS inside the WebView.
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true);
+        }
 
         WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/", new AssetsPathHandler())
