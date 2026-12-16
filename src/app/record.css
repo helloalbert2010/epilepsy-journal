@@ -5,25 +5,11 @@
 }
 
 .app-shell-record:has(.record-home) {
-  --home-canvas: #f6f5f2;
-  --home-sidebar: #fbfaf8;
-  background: var(--home-canvas);
-}
-
-:root[data-theme="dark"] .app-shell-record:has(.record-home) {
-  --home-canvas: #101113;
-  --home-sidebar: #141517;
-  --surface: #191a1d;
-  --surface-subtle: #222428;
-  --muted: #afb2b9;
-  --line: #303237;
-  --action-bg: #175cca;
-  --action-hover: #2166d5;
-  --focus: #85b1ff;
+  background: var(--canvas);
 }
 
 .app-shell-record:has(.record-home) :is(.app-sidebar, .app-header, .app-menu-panel, .app-nav-mobile) {
-  background: var(--home-sidebar);
+  background: var(--surface-subtle);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: none;
@@ -85,10 +71,10 @@
 }
 
 .record-home-heading h1 {
-  font-size: clamp(2.125rem, 1.6rem + 2.35vw, 3.5rem);
-  font-weight: 750;
-  letter-spacing: -.035em;
-  line-height: 1.12;
+  font-size: var(--font-size-page-title);
+  font-weight: 500;
+  letter-spacing: normal;
+  line-height: 1.3;
 }
 
 .record-home-heading p {
@@ -117,10 +103,10 @@
 }
 
 .record-current-task h2 {
-  font-size: clamp(1.375rem, 1.18rem + .82vw, 1.875rem);
-  font-weight: 650;
-  letter-spacing: -.025em;
-  line-height: 1.3;
+  font-size: var(--font-size-section-title);
+  font-weight: 500;
+  letter-spacing: normal;
+  line-height: 1.4;
 }
 
 .record-current-task p {
@@ -139,7 +125,7 @@
   border: 1px solid transparent;
   border-radius: 8px;
   font-size: .9375rem;
-  font-weight: 560;
+  font-weight: 500;
   transition: background-color 160ms ease, color 160ms ease, transform 120ms ease-out;
 }
 
@@ -175,9 +161,9 @@
 .record-home-section-heading h2,
 .record-home-create h2,
 .record-home-tools > h2 {
-  font-size: 1.125rem;
-  font-weight: 600;
-  letter-spacing: -.015em;
+  font-size: var(--font-size-section-title);
+  font-weight: 500;
+  letter-spacing: normal;
 }
 
 .record-home-section-heading a,
@@ -226,7 +212,7 @@
 .record-home-entry strong,
 .record-home-tool-link strong {
   font-size: .9375rem;
-  font-weight: 560;
+  font-weight: 500;
 }
 
 .record-home-entry svg,
@@ -296,7 +282,7 @@
   border-top: 1px solid var(--line);
 }
 
-.record-home-emergency h3 { margin-bottom: 4px; font-size: .875rem; font-weight: 600; }
+.record-home-emergency h3 { margin-bottom: 4px; font-size: .875rem; font-weight: 500; }
 .record-home-privacy { display: none; }
 
 @media (max-width: 1050px) {
@@ -369,10 +355,10 @@
 .record-page-heading h1 {
   margin: 0 0 .35rem;
   color: var(--ink);
-  font-size: clamp(1.5rem, 2.75vw, 1.95rem);
-  font-weight: 750;
-  line-height: 1.2;
-  letter-spacing: -.045em;
+  font-size: var(--font-size-page-title);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: normal;
 }
 
 .record-page-heading p,
@@ -404,15 +390,15 @@
 .record-surface,
 .record-guide {
   min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--surface);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .record-compose,
 .record-review {
-  padding: clamp(.9rem, 2vw, 1.25rem);
-  box-shadow: 0 12px 32px rgb(30 42 62 / 4%);
+  padding: clamp(.75rem, 1.5vw, 1rem) 0;
+  box-shadow: none;
 }
 
 .record-card-heading,
@@ -444,7 +430,7 @@
 .record-recent h2 {
   margin: 0;
   font-size: .96rem;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--ink);
 }
 
@@ -529,7 +515,7 @@
   min-height: 2.75rem;
   font: inherit;
   font-size: .875rem;
-  font-weight: 650;
+  font-weight: 500;
   cursor: pointer;
   transition: transform 180ms var(--ease-spring), background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
@@ -608,9 +594,9 @@
 }
 
 .record-guide {
-  padding: .9rem;
-  background: var(--surface);
-  box-shadow: 0 8px 24px rgb(30 42 62 / 3%);
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .record-guide .record-icon {
@@ -644,7 +630,7 @@
 }
 
 .record-recent {
-  padding: .75rem .9rem;
+  padding: .75rem 0;
 }
 
 .record-recent-heading {
@@ -807,7 +793,7 @@
   min-width: 0;
   color: var(--ink);
   font-size: .83rem;
-  font-weight: 620;
+  font-weight: 500;
 }
 
 .record-form :is(input, select, textarea),
@@ -840,7 +826,7 @@
 .record-more summary {
   color: var(--accent);
   font-size: .85rem;
-  font-weight: 650;
+  font-weight: 500;
   cursor: pointer;
 }
 
