@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, ChevronDown, Clock3, Download, FileText, MessageCircle, Plus, Search, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { EVENT_KIND_LABELS, eventCalendarDay, eventKindSchema, type EventRecord } from "@/lib/events";
 import { eventStore } from "@/lib/event-store";
 import { CHAT_STORAGE_PREFIX } from "@/lib/browser-data";
@@ -50,6 +50,7 @@ export function HistoryScreen({ events, ready, onDelete, onDeleteUserRecords }: 
   const [highlight, setHighlight] = useState("");
   const [actionError, setActionError] = useState("");
   const [exporting, setExporting] = useState(false);
+  const calendar = useRef<HTMLDetailsElement>(null);
   const userEvents = events.filter((event) => !event.isSample);
   const query = search.trim().toLocaleLowerCase();
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -136,7 +137,7 @@ export function HistoryScreen({ events, ready, onDelete, onDeleteUserRecords }: 
   }
 
   async function removeAllUserRecords() {
-    if (!userEvents.length || !window.confirm(`删除此浏览器中的 ${userEvents.length} 条本人记录、图片附件和 AI 对话？预置示例会保留，此操作无法撤销。`)) return;
+    if (!userEvents.length || !window.confirm(`删除此浏览器中的 ${userEvents.length} 条本人记录、图片附件和 AI 对话？演示数据会保留，此操作无法撤销。`)) return;
     setActionError("");
     try {
       await onDeleteUserRecords();
@@ -144,6 +145,15 @@ export function HistoryScreen({ events, ready, onDelete, onDeleteUserRecords }: 
       setActionError("记录未能全部删除，请重试。");
     }
   }
+
+  useEffect(() => {
+    function openCalendarFromLink() {
+      if (window.location.hash === "#history-calendar-heading" && calendar.current) calendar.current.open = true;
+    }
+    openCalendarFromLink();
+    window.addEventListener("hashchange", openCalendarFromLink);
+    return () => window.removeEventListener("hashchange", openCalendarFromLink);
+  }, []);
 
   useEffect(() => {
     function readCitation() {
@@ -169,36 +179,47 @@ export function HistoryScreen({ events, ready, onDelete, onDeleteUserRecords }: 
 
   return (
     <section className="history-screen" aria-labelledby="history-heading">
-      <header className="history-heading">
+      <header className="page-heading history-heading">
         <div>
-          <h1 id="history-heading">我的记录</h1>
+          <h1 id="history-heading">历史记录</h1>
           <p>回看记下的发作和身体不适，复诊时也方便翻看。</p>
         </div>
         <div className="history-actions">
           <button className="secondary-action" type="button" onClick={exportRecords} disabled={!userEvents.length || exporting}>
             <Download size={15} aria-hidden />{exporting ? "正在导出…" : "导出本人记录"}
           </button>
-          <button className="history-delete-all" type="button" onClick={removeAllUserRecords} disabled={!userEvents.length}>
+          <button className="secondary-action history-delete-all" type="button" onClick={removeAllUserRecords} disabled={!userEvents.length}>
             删除本人记录
           </button>
-          <Link className="secondary-action" href="/chat"><MessageCircle size={15} aria-hidden />记录回顾</Link>
+          <Link className="secondary-action" href="/chat"><MessageCircle size={15} aria-hidden />健康回顾</Link>
           <Link className="primary-action" href="/"><Plus size={16} aria-hidden />记一笔</Link>
         </div>
       </header>
 
-      <p className="history-data-rights">记录、图片附件和 AI 对话保存在此浏览器。导出文件包含本人记录、图片原件和对话，请妥善保管；预置示例不会导出或删除。</p>
+      <p className="history-data-rights">记录、图片附件和 AI 对话保存在此浏览器。导出文件包含本人记录、图片原件和对话，请妥善保管；演示数据不会导出或删除。</p>
       {actionError && <p className="history-action-error" role="alert">{actionError}</p>}
 
       {ready && <EventOverview events={events} />}
 
-      <section className="history-calendar" aria-labelledby="history-calendar-heading">
+      <div className="history-toolbar">
+        <div className="filter-row" role="group" aria-label="按事件类型筛选">
+          {FILTERS.map((kind) => (
+            <button key={kind} type="button" aria-pressed={filter === kind} onClick={() => setFilter(kind)}>
+              {kind === "all" ? "全部" : EVENT_KIND_LABELS[kind]}
+            </button>
+          ))}
+        </div>
+        <label className="input-surface history-search"><Search size={17} aria-hidden /><input type="search" placeholder="搜索记录" aria-label="搜索事件记录" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+      </div>
+
+      <details className="history-calendar" ref={calendar}>
+        <summary id="history-calendar-heading">
+          <CalendarDays size={17} aria-hidden />
+          <span>{selectedDay ? displayDate(selectedDay) : "按日期查看"}</span>
+          {selectedDay && <small>{countsByDay.get(selectedDay) ?? 0} 条记录</small>}
+          <ChevronDown size={16} aria-hidden />
+        </summary>
         <div className="history-calendar-heading">
-          <div>
-            <h2 id="history-calendar-heading">按日期查看</h2>
-            {selectedDay && (
-              <p>{displayDate(selectedDay)} · {countsByDay.get(selectedDay) ?? 0} 条记录</p>
-            )}
-          </div>
           <div className="history-calendar-controls">
             <button type="button" onClick={() => changeMonth(-1)} aria-label="上一个月"><ArrowLeft size={17} aria-hidden /></button>
             <strong aria-live="polite">{monthLabel(month)}</strong>
@@ -230,21 +251,10 @@ export function HistoryScreen({ events, ready, onDelete, onDeleteUserRecords }: 
           })}
         </div>
         {selectedDay && <button className="history-calendar-clear" type="button" onClick={() => setSelectedDay(null)}>清除日期筛选</button>}
-      </section>
-
-      <div className="history-toolbar">
-        <div className="filter-row" role="group" aria-label="按事件类型筛选">
-          {FILTERS.map((kind) => (
-            <button key={kind} type="button" aria-pressed={filter === kind} onClick={() => setFilter(kind)}>
-              {kind === "all" ? "全部" : EVENT_KIND_LABELS[kind]}
-            </button>
-          ))}
-        </div>
-        <label className="history-search"><Search size={17} aria-hidden /><input type="search" placeholder="搜索记录" aria-label="搜索事件记录" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
-      </div>
+      </details>
 
       {!ready ? <p className="loading-state" role="status">正在读取记录…</p> : visible.length ? (
-        <div className="event-grid">
+        <div className="divided-list event-grid">
           {visible.map((event) => <EventCard key={event.id} event={event} highlighted={event.id === highlight} onDelete={() => void removeRecord(event)} />)}
         </div>
       ) : (
@@ -292,7 +302,7 @@ function EventOverview({ events }: { events: EventRecord[] }) {
         ) : (
           <p className="history-period"><CalendarDays size={14} aria-hidden />还没有记录发生日期</p>
         )}
-        {sampleCount > 0 && <p className="history-sample-note">其中 {sampleCount} 条为预置示例记录</p>}
+        {sampleCount > 0 && <p className="history-sample-note">其中 {sampleCount} 条为演示记录</p>}
       </div>
       <dl className="history-totals">
         {eventKindSchema.options.map((kind) => (
@@ -339,7 +349,7 @@ function EventCard({ event, highlighted, onDelete }: { event: EventRecord; highl
       <div className="event-card-top">
         <div className="event-badges">
           <span className={`kind-badge kind-${event.kind}`}>{EVENT_KIND_LABELS[event.kind]}</span>
-          {event.isSample && <span className="event-sample">预置示例</span>}
+          {event.isSample && <span className="event-sample">演示数据</span>}
           {!event.isSample && <span className="event-sample">本人记录</span>}
           {event.aiAssisted && <span className="event-ai-assisted">AI 辅助整理</span>}
         </div>

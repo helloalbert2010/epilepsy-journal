@@ -4,23 +4,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Activity,
-  BookOpen,
   ChartNoAxesColumn,
-  ChevronDown,
   Clock3,
   HardDrive,
   House,
   Info,
-  MessageCircle,
-  Moon,
+  X,
   Settings2,
   ShieldCheck,
-  Sun,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { EventDraft, EventRecord } from "@/lib/events";
 import { eventStore } from "@/lib/event-store";
-import { ACTIVE_CHAT_SESSION_KEY, CHAT_STORAGE_PREFIX, THEME_KEY } from "@/lib/browser-data";
+import { ACTIVE_CHAT_SESSION_KEY, CHAT_STORAGE_PREFIX, THEME_KEY, type ThemePreference } from "@/lib/browser-data";
 import { RecordScreen } from "./record-screen";
 import { HistoryScreen } from "./history-screen";
 import { ChatScreen } from "./chat-screen";
@@ -32,33 +28,47 @@ type EventSource = Pick<EventRecord, "rawText" | "images" | "answers" | "aiAssis
 const NAV = [
   { screen: "record", href: "/", label: "我的健康轨迹", mobileLabel: "记一笔", icon: House },
   { screen: "history", href: "/history", label: "历史记录", mobileLabel: "历史记录", icon: Clock3 },
-  { screen: "chat", href: "/chat", label: "复诊回顾", mobileLabel: "记录回顾", icon: ChartNoAxesColumn },
+  { screen: "chat", href: "/chat", label: "健康回顾", mobileLabel: "健康回顾", icon: ChartNoAxesColumn },
 ] as const;
 
 export function JournalApp({ screen }: { screen: Screen }) {
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState("");
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
-  const menu = useRef<HTMLDetailsElement>(null);
-  const menuTrigger = useRef<HTMLElement>(null);
+  const [themePreference, setThemePreference] = useState<ThemePreference>("light");
+  const settings = useRef<HTMLDialogElement>(null);
+  const [authorized, setAuthorized] = useState(false);
   const updates = useRef<BroadcastChannel | null>(null);
   const router = useRouter();
-  const { revokeConsent } = useAiConsent();
+  const { hasConsent, revokeConsent } = useAiConsent();
 
   useEffect(() => {
-    function closeOutside(event: PointerEvent) {
-      if (event.target instanceof Node && !menu.current?.contains(event.target)) {
-        menu.current?.removeAttribute("open");
-      }
+    const preference = document.documentElement.dataset.appearance;
+    setThemePreference(preference === "dark" || preference === "system" ? preference : "light");
+  }, []);
+
+  function openSettings() {
+    setAuthorized(hasConsent());
+    settings.current?.showModal();
+  }
+
+  function selectAppearance(preference: ThemePreference) {
+    const root = document.documentElement;
+    root.dataset.appearance = preference;
+    const systemIsDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = preference === "dark" || preference === "system" && systemIsDark ? "dark" : "light";
+    setThemePreference(preference);
+    try {
+      localStorage.setItem(THEME_KEY, preference);
+    } catch {
+      // The selected appearance still applies while the app is open.
     }
-    document.addEventListener("pointerdown", closeOutside);
-    return () => document.removeEventListener("pointerdown", closeOutside);
-  }, []);
+  }
 
-  useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
-  }, []);
+  function revokeAuthorization() {
+    revokeConsent();
+    setAuthorized(hasConsent());
+  }
 
   useEffect(() => {
     let active = true;
@@ -122,32 +132,18 @@ export function JournalApp({ screen }: { screen: Screen }) {
     updates.current?.postMessage("deleted-user-records");
   }
 
-  function navigation(isMenu = false, mobile = false) {
+  function navigation(mobile = false) {
     return NAV.map(({ screen: key, href, label, mobileLabel, icon: Icon }) => (
       <Link
         key={key}
         href={href}
         aria-current={screen === key ? "page" : undefined}
-        onClick={isMenu ? () => menu.current?.removeAttribute("open") : undefined}
       >
         <Icon aria-hidden size={16} strokeWidth={1.8} />
         <span>{mobile ? mobileLabel : label}</span>
       </Link>
     ));
   }
-
-  function toggleTheme() {
-    const nextTheme = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = nextTheme;
-    setTheme(nextTheme);
-    try {
-      localStorage.setItem(THEME_KEY, nextTheme);
-    } catch {
-      // The selected theme remains active for this page session.
-    }
-  }
-
-  const ThemeIcon = theme === "dark" ? Moon : Sun;
 
   return (
     <div className={`app-shell app-shell-${screen}`}>
@@ -162,8 +158,8 @@ export function JournalApp({ screen }: { screen: Screen }) {
           <span><strong>本地保存</strong><small>记录保存在此浏览器</small></span>
         </div>
         <div className="sidebar-secondary">
-          <button type="button" onClick={toggleTheme}><Settings2 aria-hidden size={17} />{theme === "dark" ? "浅色外观" : "深色外观"}</button>
-          <button type="button" onClick={revokeConsent}><ShieldCheck aria-hidden size={17} />撤回 AI 授权</button>
+          <button type="button" onClick={openSettings}><Settings2 aria-hidden size={17} />外观设置</button>
+          <button type="button" onClick={openSettings}><ShieldCheck aria-hidden size={17} />AI 授权</button>
           <details className="sidebar-about">
             <summary><Info aria-hidden size={17} />关于 EpilepsyCare</summary>
             <p>记录发作和身体不适，整理信息供复诊时回顾。诊断和治疗请与医生讨论。</p>
@@ -177,33 +173,13 @@ export function JournalApp({ screen }: { screen: Screen }) {
             <Activity className="brand-icon" aria-hidden strokeWidth={1.9} />
             <span>EpilepsyCare</span>
           </Link>
-          <nav className="app-nav app-nav-desktop" aria-label="主导航">{navigation()}</nav>
-          <details className="app-menu" ref={menu} onKeyDown={(event) => {
-            if (event.key === "Escape" && menu.current?.open) {
-              menu.current.open = false;
-              menuTrigger.current?.focus();
-            }
-          }}>
-            <summary aria-label="打开导航菜单与本地保存信息" ref={menuTrigger}>
-              <span className="menu-storage-icon"><HardDrive aria-hidden strokeWidth={1.7} /></span>
-              <span className="menu-label">本地保存</span>
-              <ChevronDown aria-hidden className="menu-chevron" size={16} />
-            </summary>
-            <div className="app-menu-panel">
-              <nav aria-label="快捷导航">{navigation(true)}</nav>
-              <div className="storage-status">
-                <HardDrive aria-hidden size={14} /> 记录保存在此浏览器
-              </div>
-            </div>
-          </details>
-          <button className="theme-toggle" type="button" onClick={toggleTheme}
-            aria-label={theme === "dark" ? "切换到浅色外观" : "切换到深色外观"}
-            title={theme === "dark" ? "切换到浅色外观" : "切换到深色外观"}>
-            <ThemeIcon aria-hidden size={19} strokeWidth={1.8} />
+          <span className="header-storage"><HardDrive aria-hidden size={16} />本地保存</span>
+          <button className="icon-action header-settings" type="button" onClick={openSettings} aria-label="打开设置">
+            <Settings2 aria-hidden size={19} />
           </button>
         </div>
       </header>
-      <nav className="app-nav app-nav-mobile" aria-label="主导航">{navigation(false, true)}</nav>
+      <nav className="app-nav app-nav-mobile" aria-label="主导航">{navigation(true)}</nav>
       <main className="app-main">
         {storageError && <p className="form-error" role="alert">{storageError}</p>}
         {screen === "record" && <RecordScreen onSave={save} recentEvents={events} ready={ready}
@@ -211,6 +187,38 @@ export function JournalApp({ screen }: { screen: Screen }) {
         {screen === "history" && <HistoryScreen events={events} ready={ready} onDelete={deleteEvent} onDeleteUserRecords={deleteUserRecords} />}
         {screen === "chat" && <ChatScreen events={events} ready={ready} />}
       </main>
+      <dialog ref={settings} className="settings-dialog modal-surface" aria-labelledby="settings-title">
+        <header className="section-heading">
+          <h2 id="settings-title">设置</h2>
+          <button className="icon-action" type="button" onClick={() => settings.current?.close()} aria-label="关闭设置">
+            <X aria-hidden size={18} />
+          </button>
+        </header>
+        <fieldset className="settings-appearance">
+          <legend>外观</legend>
+          <div className="appearance-options">
+            {([["light", "浅色"], ["dark", "深色"], ["system", "跟随系统"]] as const).map(([value, label]) => (
+              <label key={value}>
+                <input type="radio" name="appearance" checked={themePreference === value} onChange={() => selectAppearance(value)} />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <section className="settings-section">
+          <h3>本地保存</h3>
+          <p>记录和图片附件保存在此浏览器。</p>
+        </section>
+        <section className="settings-section">
+          <h3>AI 授权</h3>
+          <p role="status">{authorized ? "已授权。你可以随时撤回。" : "当前未授权。使用 AI 功能时会再次询问。"}</p>
+          <button className="secondary-action" type="button" onClick={revokeAuthorization} disabled={!authorized}>撤回 AI 授权</button>
+        </section>
+        <section className="settings-section">
+          <h3>关于 EpilepsyCare</h3>
+          <Link className="text-action" href="/privacy" onClick={() => settings.current?.close()}>隐私与数据处理说明</Link>
+        </section>
+      </dialog>
       <footer className="app-footer">
         <ShieldCheck aria-hidden size={15} /> 辅助整理可供复诊参考。诊断和治疗请与医生讨论。
       </footer>
