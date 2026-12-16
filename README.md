@@ -1,5 +1,7 @@
 # 我的健康轨迹
 
+本仓库对应的 iHOSA 2027 AI For Good 项目提交标题为 “Seizure Journal for Follow-Up Visits”。在线原型在界面中使用品牌名“我的健康轨迹（EpilepsyCare）”。
+
 患者可以用文字、录音和图片记录发作或身体不适。核对后保存到事件记录，复诊时可用同一浏览器打开记录或回顾历史。
 
 ## 在线体验
