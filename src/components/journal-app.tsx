@@ -20,7 +20,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import type { EventDraft, EventRecord } from "@/lib/events";
 import { eventStore } from "@/lib/event-store";
-import { ACTIVE_CHAT_SESSION_KEY, CHAT_STORAGE_PREFIX } from "@/lib/browser-data";
+import { ACTIVE_CHAT_SESSION_KEY, CHAT_STORAGE_PREFIX, THEME_KEY } from "@/lib/browser-data";
 import { RecordScreen } from "./record-screen";
 import { HistoryScreen } from "./history-screen";
 import { ChatScreen } from "./chat-screen";
@@ -35,13 +35,11 @@ const NAV = [
   { screen: "chat", href: "/chat", label: "复诊回顾", mobileLabel: "记录回顾", icon: ChartNoAxesColumn },
 ] as const;
 
-const THEME_KEY = "epilepsy-journal.theme";
-
 export function JournalApp({ screen }: { screen: Screen }) {
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState("");
-  const [theme, setTheme] = useState<"light" | "dark" | null>(null);
+  const [theme, setTheme] = useState<"light" | "dark">("dark");
   const menu = useRef<HTMLDetailsElement>(null);
   const menuTrigger = useRef<HTMLElement>(null);
   const updates = useRef<BroadcastChannel | null>(null);
@@ -59,17 +57,7 @@ export function JournalApp({ screen }: { screen: Screen }) {
   }, []);
 
   useEffect(() => {
-    let savedTheme: string | null = null;
-    try {
-      savedTheme = localStorage.getItem(THEME_KEY);
-    } catch {
-      // Follow the system setting when browser storage is unavailable.
-    }
-    const resolvedTheme = savedTheme === "light" || savedTheme === "dark"
-      ? savedTheme
-      : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    document.documentElement.dataset.theme = resolvedTheme;
-    setTheme(resolvedTheme);
+    setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
   }, []);
 
   useEffect(() => {
