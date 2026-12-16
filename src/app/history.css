@@ -160,6 +160,7 @@
   font-size: 1.125rem;
   font-weight: 650;
   letter-spacing: -.02em;
+  scroll-margin-top: calc(var(--header-height) + 16px);
 }
 
 .history-calendar-heading p {
