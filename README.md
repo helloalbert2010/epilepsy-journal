@@ -2,6 +2,16 @@
 
 患者可以用文字、录音和图片记录发作或身体不适。核对后保存到事件记录，复诊时可用同一浏览器打开记录或回顾历史。
 
+## 在线体验
+
+**[打开我的健康轨迹（EpilepsyCare）](https://epilepsy-journal.top/)**。网页版可直接在浏览器打开，无需注册或安装。
+
+1. 在首页点击「开始记录」，输入一段虚构的事件描述。
+2. 选择「手动填写」或「整理这段记录」，核对内容后点击「保存事件」。
+3. 打开「历史记录」，查看刚保存的记录和预置示例。也可在「复诊回顾」选择示例问题并发送。
+
+手动记录、历史浏览和统计可直接体验。使用 AI 前会显示数据处理说明并征求同意，评审请使用虚构资料。记录保存在当前浏览器，换浏览器或访问其他域名时无法读取这份本地记录。
+
 ## 本地运行
 
 1. 安装 Node.js 24。
@@ -43,7 +53,7 @@ APK 页面与静态资源打包在安装包内，不访问外部服务。文字�
 
 ## Vercel
 
-Vercel 项目 `epilepsy-journal` 从仓库根目录构建，`vercel.json` 指定 Next.js 框架，生产分支为 `main`。在 Vercel Environment Variables 中配置 `GLM_API_KEY` 和 `DEEPSEEK_API_KEY`，需要时可覆写 `.env.example` 中的模型名。[正式站](https://epilepsy-journal.vercel.app)
+Vercel 项目 `epilepsy-journal` 从仓库根目录构建，`vercel.json` 指定 Next.js 框架，生产分支为 `main`。在 Vercel Environment Variables 中配置 `GLM_API_KEY` 和 `DEEPSEEK_API_KEY`，需要时可覆写 `.env.example` 中的模型名。网页版使用[正式域名](https://epilepsy-journal.top/)，也可通过 [Vercel 备用地址](https://epilepsy-journal.vercel.app/)访问。
 
 ## 协作开发与发布
 
