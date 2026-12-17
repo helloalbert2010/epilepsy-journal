@@ -1,7 +1,7 @@
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, AudioLines, CalendarDays, Check,
-  ChevronDown, ChevronRight, ClipboardList, Clock3, ImagePlus, Info,
-  FileText, LoaderCircle, MessageSquareMore, Mic, ShieldCheck, PencilLine,
+  ChevronRight, ClipboardList, Clock3, ImagePlus, Info,
+  LoaderCircle, MessageSquareMore, Mic, ShieldCheck, PencilLine,
   Square, X,
 } from "lucide-react";
 import Link from "next/link";
@@ -85,8 +85,8 @@ function recentDate(occurredAt: string | null) {
   if (!occurredAt) return "时间未记录";
   const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}))?/.exec(occurredAt);
   if (!match) return "时间未记录";
-  const [, , month, day, time] = match;
-  return `${Number(month)}月${Number(day)}日${time ? ` ${time}` : ""}`;
+  const [, year, month, day, time] = match;
+  return `${year}年${Number(month)}月${Number(day)}日${time ? ` ${time}` : ""}`;
 }
 
 export function RecordScreen({ onSave, recentEvents, ready, storageUnavailable, onOpenHistory }: RecordScreenProps) {
@@ -432,116 +432,97 @@ export function RecordScreen({ onSave, recentEvents, ready, storageUnavailable, 
     const hasUnfinishedRecord = !!(draft || text.trim() || attachments.length || recording);
     const personalEvents = recentEvents.filter((event) => !event.isSample);
     const showingExamples = ready && !storageUnavailable && !personalEvents.length && recentEvents.length > 0;
-    const entries = (showingExamples ? recentEvents : personalEvents).slice(0, 3);
+    const entries = (showingExamples ? recentEvents : personalEvents).slice(0, 4);
 
     return (
       <section className="record-home" aria-labelledby="record-title">
-        <header className="record-home-heading">
-          <h1 id="record-title" tabIndex={-1} ref={landingTitle}>我的健康轨迹</h1>
-          <p>记下发作和身体不适，复诊时可以随时回看。</p>
+        <header className="page-heading record-home-heading">
+          <h1 id="record-title" tabIndex={-1} ref={landingTitle}>你好，今天感觉怎么样？</h1>
+          <p>在这里记录身体变化，也可以随时回顾过去的经历。</p>
         </header>
 
         {status && <p role="status" className="record-feedback record-feedback-status record-home-feedback"><Check aria-hidden size={16} />{status}</p>}
         {error && <p role="alert" className="record-feedback record-feedback-error record-home-feedback"><Info aria-hidden size={16} />{error}</p>}
 
-        <div className="record-workspace-grid">
-          <div className="record-workspace-main">
-            <section className="record-current-task" aria-labelledby="current-task-heading">
-              <h2 id="current-task-heading">{hasUnfinishedRecord ? "继续上次记录" : "记下这次发生的事"}</h2>
-              <p>{draft ? "上次的内容还在，核对后即可保存。"
-                : hasUnfinishedRecord ? "接着补充这条尚未保存的记录。"
-                : "写下发生的时间、经过和恢复情况。"}</p>
-              <button className="record-home-primary" type="button" onClick={() => openEditor("text")}>
-                <PencilLine aria-hidden size={19} strokeWidth={1.9} />
-                {hasUnfinishedRecord ? "继续记录" : "开始记录"}
-              </button>
-            </section>
-
-            <section className="record-home-recent" aria-labelledby="home-recent-title">
-              <div className="record-home-section-heading">
-                <h2 id="home-recent-title">最近记录</h2>
-                <Link href="/history">全部记录<ArrowRight aria-hidden size={16} /></Link>
-              </div>
-              {showingExamples && <p className="record-home-example-note">还没有个人记录。</p>}
-              {ready && !storageUnavailable && entries.length > 0 ? (
-                <ul className="record-home-entries">
-                  {entries.map((event) => (
-                    <li key={event.id}>
-                      <Link className="record-home-entry" href={`/history?event=${encodeURIComponent(event.id)}`}>
-                        <span className="record-home-entry-copy">
-                          <strong>{event.title}</strong>
-                          <span className="record-home-entry-meta">{[
-                            EVENT_KIND_LABELS[event.kind],
-                            event.durationText || (event.durationSeconds != null ? `${event.durationSeconds} 秒` : ""),
-                            event.isSample ? "预置示例" : "已保存",
-                            event.aiAssisted ? "AI 辅助整理" : "",
-                          ].filter(Boolean).join(" · ")}</span>
-                        </span>
-                        {event.occurredAt
-                          ? <time className="record-home-entry-date" dateTime={event.occurredAt}>{recentDate(event.occurredAt)}</time>
-                          : <span className="record-home-entry-date">时间未记录</span>}
-                        <ChevronRight aria-hidden size={17} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="record-home-empty" role="status">
-                  {storageUnavailable ? "暂时无法显示最近记录。" : ready ? "保存后的记录会显示在这里。" : "正在读取本地记录…"}
-                </p>
-              )}
-            </section>
-
-            <section className="record-home-create" aria-labelledby="create-heading">
-              <h2 id="create-heading">其他记录方式</h2>
-              <div className="record-home-create-actions">
-                <button className="record-home-secondary" type="button" onClick={() => openEditor("audio")}
-                  disabled={!!draft} aria-describedby="home-audio-privacy">
-                  <Mic aria-hidden size={17} />{recording ? "继续语音记录" : "语音记录"}
-                </button>
-                <button className="record-home-secondary" type="button" onClick={() => homeFileInput.current?.click()}
-                  disabled={!!draft || attachments.length >= maxPhotos}>
-                  <ImagePlus aria-hidden size={17} />添加照片
-                </button>
-                <input type="file" ref={homeFileInput} accept={photoTypes.join(",")} multiple onChange={addPhotos} hidden />
-              </div>
-              <p className="record-home-option-note" id="home-audio-privacy">{draft
-                ? "继续核对记录，或返回描述后补充语音和照片。"
-                : audioPrivacy}</p>
-              {!draft && attachments.length >= maxPhotos && <p className="record-home-option-note">这条记录已添加 {maxPhotos} 张照片。</p>}
-            </section>
+        <section className="record-quick" aria-labelledby="quick-record-title">
+          <div className="record-quick-copy">
+            <h2 id="quick-record-title">{hasUnfinishedRecord ? "继续上次记录" : "记录一次新的经历"}</h2>
+            {hasUnfinishedRecord && <p>{draft ? "上次的内容还在，核对后即可保存。"
+              : "接着补充这条尚未保存的记录。"}</p>}
           </div>
+          <div className="record-quick-actions">
+            <button className="primary-action" type="button" onClick={() => openEditor("text")}>
+              <PencilLine aria-hidden size={17} strokeWidth={1.8} />
+              {hasUnfinishedRecord ? "继续记录" : "文字记录"}
+            </button>
+            <button className="secondary-action" type="button" onClick={() => openEditor("audio")}
+              disabled={!!draft} aria-describedby="home-audio-privacy">
+              <Mic aria-hidden size={17} />{recording ? "继续语音记录" : "语音记录"}
+            </button>
+            <button className="secondary-action" type="button" onClick={() => homeFileInput.current?.click()}
+              disabled={!!draft || attachments.length >= maxPhotos}>
+              <ImagePlus aria-hidden size={17} />添加照片
+            </button>
+            <input type="file" ref={homeFileInput} accept={photoTypes.join(",")} multiple onChange={addPhotos} hidden />
+          </div>
+          <p className="record-home-option-note" id="home-audio-privacy">{draft
+            ? "继续核对记录，或返回描述后补充语音和照片。"
+            : audioPrivacy}</p>
+          {!draft && attachments.length >= maxPhotos && <p className="record-home-option-note">这条记录已添加 {maxPhotos} 张照片。</p>}
+        </section>
 
-          <aside className="record-home-tools" aria-label="辅助工具">
-            <h2>辅助工具</h2>
-            <Link href="/history#history-calendar-heading" className="record-home-tool-link">
-              <CalendarDays aria-hidden size={18} />
-              <span><strong>记录日历</strong><small>按日期浏览经历</small></span>
-              <ChevronRight aria-hidden size={17} />
-            </Link>
-            <Link href="/chat" className="record-home-tool-link">
-              <MessageSquareMore aria-hidden size={18} />
-              <span><strong>复诊回顾</strong><small>整理近期记录与问题</small></span>
-              <ChevronRight aria-hidden size={17} />
-            </Link>
-            <details className="record-home-guide">
-              <summary>记录小贴士<ChevronDown aria-hidden size={16} /></summary>
-              <p>记下发作前后的状态、持续时间、用药或受伤情况。保存前可以核对和补充。</p>
-            </details>
-            <section className="record-home-emergency" aria-labelledby="home-emergency-title">
-              <h3 id="home-emergency-title">紧急情况</h3>
-              <p>如发作持续超过 5 分钟、连续发作且尚未恢复、呼吸困难或严重受伤，请立即拨打 120。</p>
-            </section>
-            <Link href="/privacy" className="record-home-privacy">隐私与数据处理说明<ArrowRight aria-hidden size={16} /></Link>
-          </aside>
-        </div>
+        <section className="record-home-recent" aria-labelledby="home-recent-title">
+          <div className="section-heading">
+            <h2 id="home-recent-title">最近记录</h2>
+            <Link className="text-action" href="/history">查看历史记录<ArrowRight aria-hidden size={16} /></Link>
+          </div>
+          {showingExamples && <p className="record-home-example-note">还没有个人记录。以下为演示数据。</p>}
+          {ready && !storageUnavailable && entries.length > 0 ? (
+            <ul className="divided-list record-home-entries">
+              {entries.map((event) => (
+                <li key={event.id}>
+                  <Link className="list-link record-home-entry" href={`/history?event=${encodeURIComponent(event.id)}`}>
+                    <span className="record-home-entry-copy">
+                      <strong>{event.title}</strong>
+                      <span className="record-home-entry-meta">{[
+                        EVENT_KIND_LABELS[event.kind],
+                        event.durationText || (event.durationSeconds != null ? `${event.durationSeconds} 秒` : ""),
+                        event.isSample ? "演示数据" : "",
+                        event.aiAssisted ? "AI 辅助整理" : "",
+                      ].filter(Boolean).join(" · ")}</span>
+                      {event.recovery && <span className="record-home-entry-recovery">恢复情况：{event.recovery}</span>}
+                    </span>
+                    {event.occurredAt
+                      ? <time className="record-home-entry-date" dateTime={event.occurredAt}>{recentDate(event.occurredAt)}</time>
+                      : <span className="record-home-entry-date">时间未记录</span>}
+                    <ChevronRight aria-hidden size={17} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="record-home-empty" role="status">
+              {storageUnavailable ? "暂时无法显示最近记录。" : ready ? "保存后的记录会显示在这里。" : "正在读取本地记录…"}
+            </p>
+          )}
+        </section>
+
+        <section className="record-home-review" aria-labelledby="home-review-title">
+          <h2 id="home-review-title">健康回顾</h2>
+          <p>按时间整理近期经历，为复诊做准备。</p>
+          <Link className="text-action" href="/chat">整理复诊内容<ArrowRight aria-hidden size={16} /></Link>
+        </section>
+
+        <p className="record-home-emergency">
+          <strong>紧急情况</strong> · 如发作持续超过 5 分钟、连续发作且尚未恢复、呼吸困难或严重受伤，请立即拨打 120。
+        </p>
       </section>
     );
   }
 
   return (
     <section className="record-page" aria-labelledby="record-title">
-      <header className="record-page-heading">
+      <header className="page-heading record-page-heading">
         <button className="record-link record-back" type="button" onClick={showHome} disabled={locked}>
           <ArrowLeft aria-hidden size={16} />返回主页
         </button>
@@ -558,7 +539,7 @@ export function RecordScreen({ onSave, recentEvents, ready, storageUnavailable, 
                 <div><h2>发生了什么？</h2><p>可以打字、口述，也可以加上相关照片。</p></div>
               </div>
               <label className="record-visually-hidden" htmlFor="event-description">事件描述</label>
-              <div className="record-editor">
+              <div className="input-surface record-editor">
                 <textarea
                   id="event-description" ref={textarea} value={text} maxLength={maxText}
                   placeholder="昨晚九点左右，我正坐在沙发上。家人说我突然叫不应，右手抖了大约一分钟。后来我有点困，过了十分钟才缓过来。"
@@ -569,13 +550,13 @@ export function RecordScreen({ onSave, recentEvents, ready, storageUnavailable, 
               </div>
 
               <div className="record-tools">
-                <button className={`record-button record-tool ${isRecording ? "record-tool-live" : ""}`} type="button"
+                <button className={`secondary-action ${isRecording ? "record-tool-live" : ""}`} type="button"
                   aria-describedby="editor-audio-privacy"
                   onClick={isRecording ? stopRecording : startRecording} disabled={!!busy || !!recording}>
                   {isRecording ? <Square size={15} /> : <Mic size={17} />}
                   {isRecording ? `结束录音 · 0:${String(recordingSeconds).padStart(2, "0")}` : busy === "record" ? "连接麦克风…" : "语音输入"}
                 </button>
-                <button type="button" className="record-button record-tool" onClick={() => fileInput.current?.click()}
+                <button type="button" className="secondary-action" onClick={() => fileInput.current?.click()}
                   disabled={locked || attachments.length >= maxPhotos}>
                   <ImagePlus size={18} />添加图片
                 </button>
@@ -592,7 +573,7 @@ export function RecordScreen({ onSave, recentEvents, ready, storageUnavailable, 
                 <div className="record-audio">
                   <AudioLines size={19} />
                   <audio aria-label="预听本次录音" controls src={recording.url} />
-                  <button className="record-button record-tool" type="button" onClick={() => void transcribe(recording.blob)} disabled={locked}>
+                  <button className="secondary-action" type="button" onClick={() => void transcribe(recording.blob)} disabled={locked}>
                     重试转写
                   </button>
                   <button className="record-icon-button" type="button" aria-label="删除本段录音" onClick={clearRecording} disabled={locked}><X size={16} /></button>
@@ -608,7 +589,7 @@ export function RecordScreen({ onSave, recentEvents, ready, storageUnavailable, 
                       <div className="record-photo-details">
                         <strong>{attachment.file.name}</strong>
                         {attachment.text !== undefined ? (
-                          <textarea aria-label={`${attachment.file.name} 的图片描述`} value={attachment.text} maxLength={4000} disabled={locked}
+                          <textarea className="input-surface" aria-label={`${attachment.file.name} 的图片描述`} value={attachment.text} maxLength={4000} disabled={locked}
                             onChange={(event) => setAttachments((current) => current.map((item) => item.id === attachment.id
                               ? { ...item, text: event.target.value } : item))} />
                         ) : <span>等待识别</span>}
@@ -618,7 +599,7 @@ export function RecordScreen({ onSave, recentEvents, ready, storageUnavailable, 
                     </div>
                   ))}
                   {pendingPhotos && (
-                    <button className="record-button record-tool" type="button" onClick={describePhotos} disabled={locked}>
+                    <button className="secondary-action" type="button" onClick={describePhotos} disabled={locked}>
                       {busy === "image" ? <LoaderCircle className="record-spin" size={15} /> : <ImagePlus size={15} />}识别图片
                     </button>
                   )}
@@ -627,7 +608,7 @@ export function RecordScreen({ onSave, recentEvents, ready, storageUnavailable, 
 
               <div className="record-compose-footer">
                 <button className="record-link" type="button" onClick={manualDraft} disabled={locked}>手动填写</button>
-                <button className="record-button record-primary" type="button"
+                <button className="primary-action" type="button"
                   disabled={locked || pendingPhotos || (!text.trim() && !descriptions.length)} onClick={() => analyze()}>
                   {busy === "analyze" ? <LoaderCircle className="record-spin" size={18} /> : <ClipboardList size={18} />}
                   {busy === "analyze" ? "正在整理…" : "整理这段记录"}
@@ -656,11 +637,11 @@ export function RecordScreen({ onSave, recentEvents, ready, storageUnavailable, 
                   <h3><MessageSquareMore size={17} />补充问题<span>选填</span></h3>
                   {questions.map((question) => (
                     <label key={question}>{question}
-                      <input value={followups[question] || ""} placeholder="输入你记得的情况" maxLength={500} disabled={locked}
+                      <input className="input-surface" value={followups[question] || ""} placeholder="输入你记得的情况" maxLength={500} disabled={locked}
                         onChange={(event) => setFollowups({ ...followups, [question]: event.target.value })} />
                     </label>
                   ))}
-                  <button className="record-button record-tool" type="button" disabled={locked || !Object.values(followups).some((answer) => answer.trim())}
+                  <button className="secondary-action" type="button" disabled={locked || !Object.values(followups).some((answer) => answer.trim())}
                     onClick={() => analyze([...answers, ...questions.flatMap((question) => followups[question]?.trim()
                       ? [{ question, answer: followups[question].trim() }] : [])])}>
                     {busy === "analyze" ? <LoaderCircle className="record-spin" size={16} /> : <ClipboardList size={16} />}补充后重新整理
@@ -670,35 +651,35 @@ export function RecordScreen({ onSave, recentEvents, ready, storageUnavailable, 
 
               <form className="record-form" onSubmit={save}>
                 <fieldset disabled={locked}>
-                  <label>事件标题<input required value={draft.title} maxLength={160} placeholder="例如昨晚短暂叫不应"
+                  <label>事件标题<input className="input-surface" required value={draft.title} maxLength={160} placeholder="例如昨晚短暂叫不应"
                     onChange={(event) => updateDraft("title", event.target.value)} /></label>
-                  <label>事件类别<select value={draft.kind} onChange={(event) => updateDraft("kind", event.target.value as EventDraft["kind"])}>
+                  <label>事件类别<select className="input-surface" value={draft.kind} onChange={(event) => updateDraft("kind", event.target.value as EventDraft["kind"])}>
                     {Object.entries(EVENT_KIND_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select></label>
-                  <label>发生日期<input type="date" value={draft.occurredAt?.slice(0, 10) || ""}
+                  <label>发生日期<input className="input-surface" type="date" value={draft.occurredAt?.slice(0, 10) || ""}
                     onChange={(event) => updateDraft("occurredAt", event.target.value ? `${event.target.value}${draft.occurredAt?.slice(10) || ""}` : null)} /></label>
-                  <label>发生时间<input type="time" value={draft.occurredAt?.slice(11, 16) || ""} disabled={!draft.occurredAt}
+                  <label>发生时间<input className="input-surface" type="time" value={draft.occurredAt?.slice(11, 16) || ""} disabled={!draft.occurredAt}
                     onChange={(event) => updateDraft("occurredAt", `${draft.occurredAt?.slice(0, 10) || ""}${event.target.value ? `T${event.target.value}` : ""}`)} /></label>
-                  <label>持续时间（秒，可估计）<input type="number" min={0} max={31536000} step="1" value={draft.durationSeconds ?? ""}
+                  <label>持续时间（秒，可估计）<input className="input-surface" type="number" min={0} max={31536000} step="1" value={draft.durationSeconds ?? ""}
                     onChange={(event) => updateDraft("durationSeconds", event.target.value === "" ? null : Number(event.target.value))} /></label>
-                  <label>时长补充说明<input value={draft.durationText || ""} maxLength={1200} placeholder="例如家属估计 1 至 2 分钟"
+                  <label>时长补充说明<input className="input-surface" value={draft.durationText || ""} maxLength={1200} placeholder="例如家属估计 1 至 2 分钟"
                     onChange={(event) => updateDraft("durationText", event.target.value || null)} /></label>
-                  <label className="record-field-wide">事件摘要<textarea value={draft.summary} maxLength={2000} rows={3}
+                  <label className="record-field-wide">事件摘要<textarea className="input-surface" value={draft.summary} maxLength={2000} rows={3}
                     onChange={(event) => updateDraft("summary", event.target.value)} /></label>
                   <details className="record-field-wide record-more">
                     <summary>核对发作细节</summary>
                     <div className="record-detail-fields">
                       {detailFields.map(([field, label]) => (
-                        <label key={field}>{label}<textarea value={draft[field] ?? ""} maxLength={1200} rows={2}
+                        <label key={field}>{label}<textarea className="input-surface" value={draft[field] ?? ""} maxLength={1200} rows={2}
                           onChange={(event) => updateDraft(field, event.target.value.trim() ? event.target.value : null)} /></label>
                       ))}
-                      <label>不确定的信息<textarea value={draft.uncertainty.join("\n")} maxLength={750} rows={2} placeholder="一行一项"
+                      <label>不确定的信息<textarea className="input-surface" value={draft.uncertainty.join("\n")} maxLength={750} rows={2} placeholder="一行一项"
                         onChange={(event) => updateDraft("uncertainty", event.target.value.split("\n"))} /></label>
                     </div>
                   </details>
                 </fieldset>
                 <div className="record-compose-footer">
-                  <button className="record-button record-primary" type="submit" disabled={locked || !draft.title.trim()}>
+                  <button className="primary-action" type="submit" disabled={locked || !draft.title.trim()}>
                     {busy === "save" ? <LoaderCircle className="record-spin" size={17} /> : <Check size={18} />}保存事件
                   </button>
                 </div>
@@ -728,7 +709,7 @@ export function RecordScreen({ onSave, recentEvents, ready, storageUnavailable, 
                 <li key={event.id}><span className="record-recent-icon"><CalendarDays size={16} /></span>
                   <div>
                     <strong>{event.title}</strong>
-                    <span>{recentDate(event.occurredAt)} · {EVENT_KIND_LABELS[event.kind]}{event.isSample && " · 预置示例"}</span>
+                    <span>{recentDate(event.occurredAt)} · {EVENT_KIND_LABELS[event.kind]}{event.isSample && " · 演示数据"}</span>
                   </div>
                 </li>
               ))}</ul>

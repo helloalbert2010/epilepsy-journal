@@ -15,13 +15,23 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="zh-CN" data-theme="dark" suppressHydrationWarning>
+    <html lang="zh-CN" data-theme="light" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `try {
-          if (localStorage.getItem(${JSON.stringify(THEME_KEY)}) === "light") {
-            document.documentElement.dataset.theme = "light";
-          }
-        } catch {}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `(() => {
+          const root = document.documentElement;
+          const system = window.matchMedia("(prefers-color-scheme: dark)");
+          const apply = () => {
+            const preference = root.dataset.appearance;
+            root.dataset.theme = preference === "dark" || preference === "system" && system.matches ? "dark" : "light";
+          };
+          try {
+            const preference = localStorage.getItem(${JSON.stringify(THEME_KEY)});
+            if (preference === "dark" || preference === "system") root.dataset.appearance = preference;
+          } catch {}
+          apply();
+          if (system.addEventListener) system.addEventListener("change", apply);
+          else system.addListener(apply);
+        })();` }} />
       </head>
       <body><AiConsentProvider>{children}</AiConsentProvider></body>
     </html>

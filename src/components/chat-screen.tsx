@@ -34,17 +34,6 @@ const EXAMPLES = [
 
 type AssistantState = "ready" | "thinking" | "answered" | "error";
 
-function AssistantMark({ state }: { state: AssistantState }) {
-  return (
-    <span className="assistant-mark" data-state={state} aria-hidden="true">
-      <span className="assistant-face">
-        <span className="assistant-eyes"><i /><i /></span>
-        <span className="assistant-mouth" />
-      </span>
-    </span>
-  );
-}
-
 function readConversation(value: string | null): Conversation | null {
   if (!value) return null;
   try {
@@ -270,7 +259,7 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
             aria-label="打开对话历史" onClick={() => setHistoryOpen(!historyOpen)}>
             <PanelLeft size={18} aria-hidden />
           </button>
-          <h1 id="chat-heading">记录回顾</h1>
+          <h1 id="chat-heading">健康回顾</h1>
           <Link className="chat-records-link" href="/history">
             <BookOpen size={15} aria-hidden /> {ready ? events.length + " 条事件记录" : "查看事件记录"}
           </Link>
@@ -281,7 +270,7 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
             <div className="chat-flow">
               {visibleMessages.map((message, index) => (
                 <div key={index} className={"chat-message chat-" + message.role}>
-                  {message.role === "assistant" && <AssistantMark state="answered" />}
+                  {message.role === "assistant" && <span className="assistant-mark"><ClipboardList size={16} aria-hidden /></span>}
                   <div className="chat-bubble">
                     <span className="chat-author">{message.role === "assistant" ? "AI 记录助手" : "您"}</span>
                     <div className="chat-content">{message.content}</div>
@@ -291,7 +280,7 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
                           const event = events.find((item) => item.id === id);
                           return event && (
                             <Link key={id} href={"/history?event=" + encodeURIComponent(id)}>
-                              <BookOpen size={13} aria-hidden />{event.title}<ArrowUpRight size={12} aria-hidden />
+                              <BookOpen size={13} aria-hidden />{event.title}{event.isSample && "（演示数据）"}<ArrowUpRight size={12} aria-hidden />
                             </Link>
                           );
                         })}
@@ -303,8 +292,7 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
             </div>
           ) : (
             <div className="chat-start">
-              <AssistantMark state={assistantState} />
-              <h2>从你的记录中寻找线索</h2>
+              <h2>为下次复诊整理记录</h2>
               <p>可以比较发作频率、回看身体感受，或整理复诊想聊的事。</p>
               <div className="chat-prompts">
                 {EXAMPLES.map(({ icon: Icon, text }) => (
@@ -323,11 +311,11 @@ export function ChatScreen({ events, ready }: { events: EventRecord[]; ready: bo
 
         <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void send(); }}>
           <div className="chat-assistant-status" role="status" aria-live="polite">
-            <AssistantMark state={assistantState} />
+            <span className="assistant-mark"><ClipboardList size={16} aria-hidden /></span>
             <span><strong>记录助手</strong><span>{assistantStatus}</span></span>
           </div>
           {draft?.error && <p className="form-error" role="alert">{draft.error}</p>}
-          <div className="chat-input">
+          <div className="input-surface chat-input">
             <textarea ref={composer} aria-label="输入关于已有记录的问题" placeholder="询问关于已有记录的问题" value={draft?.text ?? ""} maxLength={1800} rows={2}
               readOnly={!!waitingQuestion} onChange={(event) => updateDraft(activeId, event.target.value)} onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
