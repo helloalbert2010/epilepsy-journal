@@ -147,6 +147,7 @@ export function JournalApp({ screen }: { screen: Screen }) {
 
   return (
     <div className={`app-shell app-shell-${screen}`}>
+      <span className="sidebar-reveal-zone" aria-hidden="true" />
       <aside className="app-sidebar" aria-label="应用导航">
         <Link href="/" className="sidebar-wordmark" aria-label="EpilepsyCare 我的健康轨迹首页">
           <Activity className="sidebar-brand-icon" aria-hidden strokeWidth={1.8} />

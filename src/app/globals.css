@@ -226,6 +226,7 @@ a { color: inherit; text-decoration: none; }
 .sidebar-about summary::-webkit-details-marker { display: none; }
 .sidebar-about p { padding: 0 10px 10px 39px; color: var(--muted); font-size: .75rem; line-height: 1.55; }
 .sidebar-privacy-link { display: inline-flex; min-height: 40px; align-items: center; margin-left: 39px; color: var(--accent); font-size: .75rem; }
+.sidebar-reveal-zone { display: none; }
 .header-storage {
   display: flex;
   align-items: center;
@@ -393,6 +394,66 @@ a { color: inherit; text-decoration: none; }
 
 @media (min-width: 701px) {
   .app-header { display: none; }
+}
+
+@media (min-width: 981px) {
+  .app-sidebar {
+    transform: translateX(calc(-100% + 12px));
+    transition: transform 220ms var(--ease-spring);
+  }
+
+  .sidebar-reveal-zone {
+    position: fixed;
+    z-index: 7;
+    inset: 0 auto 0 0;
+    display: block;
+    width: 12px;
+    cursor: ew-resize;
+  }
+
+  .sidebar-reveal-zone::after {
+    position: absolute;
+    top: 50%;
+    display: grid;
+    width: 12px;
+    height: 52px;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 0 8px 8px 0;
+    background: var(--sidebar-surface);
+    color: var(--muted);
+    content: "›";
+    font-size: 18px;
+    transform: translateY(-50%);
+    transition: opacity 120ms ease;
+  }
+
+  .app-sidebar:hover,
+  .app-sidebar:focus-within {
+    transform: translateX(0);
+  }
+
+  .app-shell:has(.app-sidebar:hover, .app-sidebar:focus-within) .sidebar-reveal-zone::after { opacity: 0; }
+
+  .app-shell:has(.sidebar-reveal-zone:hover) .app-sidebar { transform: translateX(0); }
+
+  .app-header,
+  .app-main,
+  .app-footer {
+    width: 100%;
+    margin-left: 0;
+    transition: width 220ms var(--ease-spring), margin-left 220ms var(--ease-spring);
+  }
+
+  .app-shell:has(.app-sidebar:hover, .app-sidebar:focus-within) .app-header,
+  .app-shell:has(.sidebar-reveal-zone:hover) .app-header,
+  .app-shell:has(.app-sidebar:hover, .app-sidebar:focus-within) .app-main,
+  .app-shell:has(.sidebar-reveal-zone:hover) .app-main,
+  .app-shell:has(.app-sidebar:hover, .app-sidebar:focus-within) .app-footer,
+  .app-shell:has(.sidebar-reveal-zone:hover) .app-footer {
+    width: calc(100% - var(--sidebar-width));
+    margin-left: var(--sidebar-width);
+  }
 }
 
 @media (max-width: 700px) {

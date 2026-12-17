@@ -436,9 +436,9 @@ export function RecordScreen({ onSave, recentEvents, ready, storageUnavailable, 
 
     return (
       <section className="record-home" aria-labelledby="record-title">
-        <header className="page-heading">
-          <h1 id="record-title" tabIndex={-1} ref={landingTitle}>我的健康轨迹</h1>
-          <p>记录身体变化，随时回顾自己的健康历程。</p>
+        <header className="page-heading record-home-heading">
+          <h1 id="record-title" tabIndex={-1} ref={landingTitle}>你好，今天感觉怎么样？</h1>
+          <p>在这里记录身体变化，也可以随时回顾过去的经历。</p>
         </header>
 
         {status && <p role="status" className="record-feedback record-feedback-status record-home-feedback"><Check aria-hidden size={16} />{status}</p>}
@@ -446,7 +446,7 @@ export function RecordScreen({ onSave, recentEvents, ready, storageUnavailable, 
 
         <section className="record-quick" aria-labelledby="quick-record-title">
           <div className="record-quick-copy">
-            <h2 id="quick-record-title">{hasUnfinishedRecord ? "继续上次记录" : "记录一次新的身体变化"}</h2>
+            <h2 id="quick-record-title">{hasUnfinishedRecord ? "继续上次记录" : "记录一次新的经历"}</h2>
             {hasUnfinishedRecord && <p>{draft ? "上次的内容还在，核对后即可保存。"
               : "接着补充这条尚未保存的记录。"}</p>}
           </div>
@@ -507,9 +507,10 @@ export function RecordScreen({ onSave, recentEvents, ready, storageUnavailable, 
           )}
         </section>
 
-        <section className="record-home-review" aria-label="健康回顾">
-          <div><strong>健康回顾</strong><span>按时间整理记录，为复诊做准备。</span></div>
-          <Link className="text-action" href="/chat">查看健康回顾<ArrowRight aria-hidden size={16} /></Link>
+        <section className="record-home-review" aria-labelledby="home-review-title">
+          <h2 id="home-review-title">健康回顾</h2>
+          <p>按时间整理近期经历，为复诊做准备。</p>
+          <Link className="text-action" href="/chat">整理复诊内容<ArrowRight aria-hidden size={16} /></Link>
         </section>
 
         <p className="record-home-emergency">
